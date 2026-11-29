@@ -7,6 +7,7 @@ import { AdminEventSearchDTO, EventAgendaScope, EventAgendaSearchDTO, EventNeare
 import { eventLocalTimestamp } from '../util/eventTime'
 import { ensureMonthlyFairs, fillMonthlyFair, lockMonthlyFairDate, missingMonthlyFairDates, monthlyFairDates, suppressDeletedMonthlyFair } from './monthlyFair.dao'
 import { ActionError } from '../model/actionError'
+import { auditedWrite } from './adminHistory.dao'
 
 async function synchronizeEventStates(db: Pick<PoolConnection, 'query'>, now: Date, eventId?: string): Promise<number> {
     const timestamp = eventLocalTimestamp(now)
@@ -62,9 +63,7 @@ export class EventDAO {
     }
 
     public async create(event: Event): Promise <void> {
-        const dbConnection = await this.pool.getConnection()
-        try {
-            await dbConnection.beginTransaction()
+        await auditedWrite(this.pool, 'event', event.id, 'create', async dbConnection => {
             await lockMonthlyFairDate(dbConnection, event.date)
             await dbConnection.query('INSERT INTO events (id, title, date, description, startAt, endAt, localAddress, localLatitude, localLongitude, state, bannerImage, createdAt, administratorId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP(6), ?) ', [
                 event.id,
@@ -85,13 +84,7 @@ export class EventDAO {
             }
             if (event.latitude != null && event.longitude != null) await rememberEventLocation(dbConnection, event.id)
             await synchronizeEventStates(dbConnection, this.now(), event.id)
-            await dbConnection.commit()
-        } catch (error: any) {
-            await dbConnection.rollback()
-            throw new Error('Error creating event: ' + error.message)
-        } finally {
-            dbConnection.release()
-        }
+        })
     }
 
     public async searchById(id: string): Promise<EventSearchByIdDTO | null> {
@@ -221,11 +214,8 @@ export class EventDAO {
             return;
         }
 
-        const dbConnection = await this.pool.getConnection()
-        try {
-            await dbConnection.beginTransaction()
+        await auditedWrite(this.pool, 'event', id, 'update', async dbConnection => {
             if (data.date !== undefined) {
-                await dbConnection.query('SELECT id FROM events WHERE id = ? FOR UPDATE', [id])
                 await lockMonthlyFairDate(dbConnection, data.date)
             }
             if (fields.length > 0) {
@@ -238,13 +228,7 @@ export class EventDAO {
                 await rememberEventLocation(dbConnection, id)
             }
             await synchronizeEventStates(dbConnection, this.now(), id)
-            await dbConnection.commit()
-        } catch (error: any) {
-            await dbConnection.rollback()
-            throw new Error('Error updating event: ' + error.message)
-        } finally {
-            dbConnection.release()
-        }
+        })
     }
 
     private async syncBannerImage(dbConnection: PoolConnection, eventId: string, imageURL: string | null): Promise<void> {
@@ -270,18 +254,10 @@ export class EventDAO {
     }
 
     public async delete(id: string): Promise<void> {
-        const dbConnection = await this.pool.getConnection()
-        try {
-            await dbConnection.beginTransaction()
+        await auditedWrite(this.pool, 'event', id, 'delete', async dbConnection => {
             await suppressDeletedMonthlyFair(dbConnection, id)
             await dbConnection.query('DELETE FROM images WHERE eventId = ?', [id])
             await dbConnection.query('DELETE FROM events WHERE id = ?', [id])
-            await dbConnection.commit()
-        } catch (error: any) {
-            await dbConnection.rollback()
-            throw new Error('Error deleting event: ' + error.message)
-        } finally {
-            dbConnection.release()
-        }
+        })
     }
 }

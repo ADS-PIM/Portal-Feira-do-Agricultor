@@ -1,5 +1,5 @@
 -- Esquema consolidado do portal, incluindo as migrations ate
--- 20261124120000-monthly-fair-deletions.js.
+-- 20261129130000-index-admin-history-retention.js.
 -- Referencia para criacao das tabelas em um banco vazio previamente selecionado.
 -- Nao atualiza tabelas existentes nem registra o historico do SequelizeMeta.
 -- Para instalar/atualizar pelo Sequelize CLI, use npm run db:migrate em back-end
@@ -123,6 +123,21 @@ create table `password_reset_tokens` (
     unique key `password_reset_token_hash` (`tokenHash`),
     constraint `passwordReset_administrators_FK` foreign key (`adminId`) references `administrators` (`id`) on delete cascade
 )engine = InnoDB default CHARSET = utf8mb4 collate = utf8mb4_general_ci;
+
+-- Historico administrativo preservado apos a exclusao do registro de origem.
+CREATE TABLE admin_action_history (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    occurredAt DATETIME(3) NOT NULL,
+    actorId CHAR(36) NOT NULL,
+    actorName VARCHAR(255) NOT NULL,
+    resource VARCHAR(16) NOT NULL,
+    targetId CHAR(36) NOT NULL,
+    targetLabel TEXT NULL,
+    action VARCHAR(16) NOT NULL,
+    beforeValues JSON NULL,
+    afterValues JSON NULL,
+    INDEX admin_action_history_occurred_at (occurredAt)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Estado dos limites de requisicoes compartilhado entre instancias da API.
 create table `rate_limit_buckets` (

@@ -6,6 +6,7 @@ import type { AuthRequest } from '../../authMiddleware';
 import { AdminController } from "../controller/admin.controller";
 import { AdminService } from "../service/admin.service";
 import { AdminDAO } from "../dao/admin.dao";
+import { listAdminHistory } from '../dao/adminHistory.dao';
 import authToken, { isSuperAdmin } from "../../authMiddleware";
 import { authenticatedRateLimit, loginRateLimit, passwordRateLimit, passwordRecoveryRateLimit, passwordResetRateLimit, registrationRateLimit, sessionRateLimit } from '../rateLimit/middleware';
 import { PasswordResetController } from '../controller/passwordReset.controller';
@@ -18,6 +19,19 @@ const adminController = new AdminController(adminService);
 const passwordResetController = new PasswordResetController();
 const profilePictures = new ProfilePictureService();
 const parseProfileImage = express.raw({ type: ['image/jpeg', 'image/png'], limit: MAX_IMAGE_BYTES });
+
+adminRoutes.get('/history', authToken, authenticatedRateLimit, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const before = req.query.before;
+    if (before !== undefined && (typeof before !== 'string' || !/^[1-9]\d{0,19}$/.test(before) || BigInt(before) > 18446744073709551615n)) {
+        return res.status(400).json({ error: 'Página de histórico inválida.' });
+    }
+    try {
+        return res.json(await listAdminHistory(before));
+    } catch {
+        return res.status(503).json({ error: 'Não foi possível carregar o histórico de ações.' });
+    }
+});
 
 adminRoutes.post('/me/profile-picture', authToken, authenticatedRateLimit, (req, res, next) => {
     parseProfileImage(req, res, error => {

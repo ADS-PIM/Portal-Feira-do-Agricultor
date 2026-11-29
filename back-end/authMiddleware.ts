@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { AdminRole } from './src/model/admin';
 import { anonymousRateLimit } from './src/rateLimit/middleware';
 import { AdminDAO } from './src/dao/admin.dao';
+import { historyActor } from './src/dao/adminHistory.dao';
 import { refreshCookieOptions } from './src/util/adminSessionCookie';
 
 
@@ -87,7 +88,7 @@ export async function authToken(req: AuthRequest, res: Response, next: NextFunct
             return;
         }
         req.admin = { ...admin, role: currentAdmin.role };
-        next();
+        historyActor.run({ id: currentAdmin.id, name: currentAdmin.name }, next);
     } catch (error) {
         res.status(500).json({ error: 'Internal server error during authentication' });
     }

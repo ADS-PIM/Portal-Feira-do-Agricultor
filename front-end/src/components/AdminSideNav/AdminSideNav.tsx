@@ -7,6 +7,7 @@ const navigationItems = [
     { id: 'informacoes', label: 'Informações da Feira', icon: 'information' },
     { id: 'administradores', label: 'Administradores', icon: 'userShield' },
     { id: 'mensagens', label: 'Mensagens de usuários', icon: 'comments' },
+    { id: 'historico', label: 'Histórico de ações', icon: 'clock' },
 ] as const satisfies readonly { id: string; label: string; icon: IconName }[]
 
 export type AdminSection = (typeof navigationItems)[number]['id']

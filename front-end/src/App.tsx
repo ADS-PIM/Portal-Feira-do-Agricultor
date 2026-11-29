@@ -60,7 +60,7 @@ function getCurrentRoute(path: string): AppRoute {
   if (pathname === '/minha-conta') {
     return { page: 'account', returnTarget: getAccountReturnTarget(query.get('origem')) }
   }
-  if (pathname === '/admin' || /^\/admin\/(?:dashboard|eventos|informacoes|administradores|mensagens)$/.test(pathname)) {
+  if (pathname === '/admin' || /^\/admin\/(?:dashboard|eventos|informacoes|administradores|mensagens|historico)$/.test(pathname)) {
     return { page: 'admin', section: getAdminSection(path) }
   }
   if (pathname === '/sobre/equipe') return { page: 'portal-team' }

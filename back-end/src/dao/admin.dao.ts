@@ -4,6 +4,7 @@ import { AdminSearchByIdDTO, AdminSearchDTO } from '../dto/admin.dto';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 import { AdminActionError } from '../model/adminActionError';
 import { adminRegistrationDate } from '../util/adminRegistrationDate';
+import { auditedWrite, historySnapshot, recordAdminAction } from './adminHistory.dao';
 
 // Serialize role and status changes so concurrent requests cannot remove every active super admin.
 const lockAdministrators = 'SELECT id, role, active, mustResetPassword, anonymizedAt FROM administrators ORDER BY id FOR UPDATE';
@@ -34,10 +35,12 @@ export class AdminDAO {
         try {
             await db.beginTransaction();
             const [rows] = await db.execute<RowDataPacket[]>(
-                'SELECT profile_picture, active FROM administrators WHERE id = ? FOR UPDATE', [id]);
+                'SELECT name, profile_picture, active FROM administrators WHERE id = ? FOR UPDATE', [id]);
             if (!rows[0]?.active) throw new AdminActionError(403, 'ADMIN_DISABLED', 'Account unavailable');
             const previous = rows[0].profile_picture as string | null;
             await db.execute('UPDATE administrators SET profile_picture = ? WHERE id = ?', [url, id]);
+            await recordAdminAction(db, 'admin', id, 'update',
+                { name: rows[0].name, profile_picture: previous }, { name: rows[0].name, profile_picture: url });
             await db.commit();
             return previous;
         } catch (error) {
@@ -48,10 +51,10 @@ export class AdminDAO {
 
     public async register(admin: Admin): Promise<void> {
         try {
-            const [result]: any = await this.pool.query(
+            await auditedWrite(this.pool, 'admin', admin.id, 'create', db => db.query(
                 'INSERT INTO administrators (id, name, email, hashPassword, role, active, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
                 [admin.id, admin.name, admin.email, admin.password, admin.role, admin.active, adminRegistrationDate(admin.createdAt)]
-            );
+            ));
         } catch (error) {
             throw adminWriteError(error);
         }
@@ -195,6 +198,7 @@ export class AdminDAO {
             } else if (data.active === false && target.active) {
                 fields.push('deactivatedAt = CURRENT_TIMESTAMP(3)');
             }
+            const before = await historySnapshot(db, 'admin', id);
             await db.execute(
                 `UPDATE administrators SET ${fields.join(', ')} WHERE id = ?`,
                 [...values, id]
@@ -205,6 +209,8 @@ export class AdminDAO {
             if (data.active === false || isReactivation) {
                 await db.execute('DELETE FROM password_reset_tokens WHERE adminId = ?', [id]);
             }
+            await recordAdminAction(db, 'admin', id, 'update', before,
+                await historySnapshot(db, 'admin', id), data.password !== undefined);
             await db.commit();
         } catch (error) {
             await db.rollback();

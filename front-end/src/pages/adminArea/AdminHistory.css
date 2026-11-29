@@ -1,0 +1,64 @@
+.admin-history { color: var(--brand-charcoal); }
+#history-title { scroll-margin-top: 80px; }
+.admin-history .admin-events-workspace { max-width: 1100px; margin-inline: auto; }
+.history-list { display: grid; gap: 10px; list-style: none; }
+.history-entry {
+    border: 1px solid var(--border-default);
+    border-radius: 12px;
+    background: var(--theme-surface, #fff);
+    overflow-wrap: anywhere;
+}
+.history-entry summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 18px;
+    border-radius: inherit;
+    cursor: pointer;
+    list-style: none;
+}
+.history-entry summary::-webkit-details-marker { display: none; }
+.history-entry summary:hover { background: var(--brand-green-soft); }
+.history-entry-text { display: grid; gap: 5px; font-size: 15px; }
+.history-entry-text > span { color: var(--text-muted); font-size: 12px; line-height: 1.6; }
+.history-entry-text .history-changed-fields { font-size: 13px; color: var(--theme-text-secondary, var(--text-secondary)); }
+.history-chevron { width: 14px; flex-shrink: 0; color: var(--theme-accent, var(--brand-green-dark)); }
+.history-entry[open] .history-chevron { transform: rotate(180deg); }
+.history-entry-detail { padding: 0 18px 14px; }
+.history-field { padding: 12px 0; border-top: 1px solid var(--border-default); }
+.history-field h3 { margin-bottom: 6px; font-size: 14px; }
+.history-field dl { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 12px; }
+.history-field dt { margin-bottom: 3px; color: var(--text-muted); font-size: 12px; }
+.history-field dd { white-space: pre-wrap; font-size: 14px; line-height: 1.5; }
+.history-photos { display: grid; gap: 6px; padding-left: 18px; }
+.admin-history [role="alert"] { color: var(--theme-danger-text, #9f2d24); }
+.admin-history button {
+    min-height: 40px;
+    margin-top: 16px;
+    padding: 8px 16px;
+    border: 1px solid var(--border-default);
+    border-radius: 9px;
+    background: var(--theme-surface, #fff);
+    color: var(--theme-accent, var(--brand-green-dark));
+    font: inherit;
+    cursor: pointer;
+}
+.admin-history :is(button, summary):focus-visible { outline: 2px solid var(--theme-accent, var(--brand-green-dark)); outline-offset: 2px; }
+.history-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-block: 12px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+.history-pagination button { margin: 0; padding-inline: 12px; }
+.history-pagination button:disabled { color: var(--text-muted); cursor: default; opacity: .65; }
+@media (max-width: 600px) {
+    .history-field dl { grid-auto-flow: row; }
+    .history-entry summary { padding: 12px; }
+    .history-entry-detail { padding-inline: 12px; }
+}

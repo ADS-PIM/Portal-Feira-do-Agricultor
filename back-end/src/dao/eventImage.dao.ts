@@ -1,6 +1,7 @@
 import { connection } from '../util/connection'
 import { EventImageSearchByEventId } from '../dto/eventImage.dto'
 import { EventImage } from '../model/eventImage'
+import { auditedWrite } from './adminHistory.dao'
 import type { RowDataPacket } from 'mysql2/promise'
 
 export type EventImageUpdateData = {
@@ -20,7 +21,9 @@ export class EventImageDAO {
 
     public async create(eventImage: EventImage): Promise <void> {
         try{
-            await connection.query('INSERT INTO images (id, imageURL, description, eventId) VALUES (?, ?, ?, ?)', [eventImage.id, eventImage.imageURL,  eventImage.description, eventImage.eventId])
+            await auditedWrite(connection, 'image', eventImage.id, 'create', db => db.query(
+                'INSERT INTO images (id, imageURL, description, eventId) VALUES (?, ?, ?, ?)',
+                [eventImage.id, eventImage.imageURL, eventImage.description, eventImage.eventId]))
         } catch (error: any) {
             throw new Error('Error creating image: ' + error.message)
         }
@@ -63,7 +66,8 @@ export class EventImageDAO {
         }
 
         try {
-            await connection.query(`UPDATE images SET ${fields.join(', ')} WHERE id = ?`, [...values, id]);
+            await auditedWrite(connection, 'image', id, 'update', db =>
+                db.query(`UPDATE images SET ${fields.join(', ')} WHERE id = ?`, [...values, id]));
         } catch (error: any) {
             throw new Error('Error updating image: ' + error.message);
         }
@@ -71,7 +75,7 @@ export class EventImageDAO {
 
     public async delete(id: string): Promise<void> {
         try {
-            await connection.query('DELETE FROM images WHERE id = ?', [id]);
+            await auditedWrite(connection, 'image', id, 'delete', db => db.query('DELETE FROM images WHERE id = ?', [id]));
         } catch (error: any) {
             throw new Error('Error deleting image: ' + error.message);
         }
