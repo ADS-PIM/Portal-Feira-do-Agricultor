@@ -147,6 +147,26 @@ adiciona campos opcionais e um índice; os cookies de sessões existentes contin
 válidos. O frontend descarta respostas de autenticação anteriores a um novo login
 ou logout e reaproveita um token que outra requisição já tenha renovado.
 
+### Histórico de ações administrativas
+
+No painel, **Histórico de ações** abre `/admin/historico`. Administradores ativos
+podem consultar o responsável, a data e as mudanças em eventos, imagens,
+informações da feira, contas e mensagens. A exclusão de um evento preserva seus
+dados e as referências da galeria no histórico. Para consultar pela API, use
+`GET /admin/history` com a sessão administrativa. Cada página traz até 25 ações
+e um `nextCursor` para buscar as anteriores com `?before=<nextCursor>`.
+O painel mostra a página atual e o total, com os controles **Anterior** e **Próxima**.
+
+A consulta inclui as ações desde o mesmo dia e horário do mês anterior em UTC.
+Se o mês anterior for mais curto, o corte cai em seu último dia.
+O servidor Node remove os registros vencidos ao iniciar e a cada 24 horas.
+Na Vercel, o cron diário de `/internal/admin-history-cleanup` está agendado para
+04:00 UTC e usa o `CRON_SECRET` do backend. A limpeza também funciona sem visitas ao painel.
+
+Antes de publicar o backend, execute `npm run db:migrate` em `back-end` para
+criar a tabela `admin_action_history` e o índice de data usado na limpeza. A gravação começa com esta versão e
+ocorre na mesma transação da alteração.
+
 ### Desativação de administradores
 
 As contas dos dois perfis são preservadas no banco. Um Super Admin ativo pode

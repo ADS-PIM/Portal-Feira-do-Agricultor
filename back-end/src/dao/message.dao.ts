@@ -1,5 +1,6 @@
 import { connection } from '../util/connection';
-import { ResultSetHeader, RowDataPacket } from 'mysql2';
+import { RowDataPacket } from 'mysql2';
+import { auditedWrite } from './adminHistory.dao';
 import { MessageSearchDTO } from '../dto/message.dto';
 import { Message, MessageSubject, propsMessage } from '../model/message';
 
@@ -66,14 +67,11 @@ export class MessageDAO {
 
     public async markAsRead(id: string): Promise<boolean> {
         try {
-            const [result]: any = await connection.query(
-                'UPDATE message SET isRead = TRUE WHERE id = ?',
-                [id],
-            );
-            if (result.affectedRows > 0) return true;
-
-            const [rows]: any = await connection.query('SELECT id FROM message WHERE id = ?', [id]);
-            return rows.length > 0;
+            return await auditedWrite(connection, 'message', id, 'update', async (db, before) => {
+                if (!before) return false;
+                if (!before.isRead) await db.execute('UPDATE message SET isRead = TRUE WHERE id = ?', [id]);
+                return true;
+            });
         } catch (error: any) {
             throw new Error('Error marking message as read: ' + error.message);
         }
@@ -81,13 +79,12 @@ export class MessageDAO {
 
     public async delete(id: string): Promise<'deleted' | 'unread' | 'notFound'> {
         try {
-            const [result] = await connection.query<ResultSetHeader>(
-                'DELETE FROM message WHERE id = ? AND isRead = TRUE', [id],
-            );
-            if (result.affectedRows > 0) return 'deleted';
-
-            const [rows] = await connection.query<RowDataPacket[]>('SELECT id FROM message WHERE id = ?', [id]);
-            return rows.length ? 'unread' : 'notFound';
+            return await auditedWrite(connection, 'message', id, 'delete', async (db, before) => {
+                if (!before) return 'notFound';
+                if (!before.isRead) return 'unread';
+                await db.execute('DELETE FROM message WHERE id = ?', [id]);
+                return 'deleted';
+            });
         } catch (error: any) {
             throw new Error('Error deleting message: ' + error.message);
         }

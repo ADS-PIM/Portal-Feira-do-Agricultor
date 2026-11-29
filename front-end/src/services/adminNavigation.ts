@@ -6,6 +6,7 @@ export const adminSectionReturnLabels: Record<AdminSection, string> = {
     informacoes: 'Voltar às informações da feira',
     administradores: 'Voltar aos administradores',
     mensagens: 'Voltar às mensagens',
+    historico: 'Voltar ao histórico de ações',
 }
 
 export function getAdminSection(path: string): AdminSection {

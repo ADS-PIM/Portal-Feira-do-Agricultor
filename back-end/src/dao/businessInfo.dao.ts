@@ -1,5 +1,6 @@
 import { connection } from '../util/connection';
 import { BusinessInfo } from '../model/businessInfo';
+import { auditedWrite } from './adminHistory.dao';
 
 // Store and read this audit timestamp in UTC, independently of the server/driver timezone.
 const timestampForStorage = (date: Date) => date.toISOString().slice(0, 23).replace('T', ' ');
@@ -16,7 +17,7 @@ export type BusinessInfoUpdateData = {
 export class BusinessInfoDAO {
     public async register(businessInfo: BusinessInfo): Promise<void> {
         try {
-            await connection.query('INSERT INTO businessInfo (id, instagramAccount, whatsappNumber, businessEmail, businessHours, description, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+            await auditedWrite(connection, 'business', businessInfo.id, 'create', db => db.query('INSERT INTO businessInfo (id, instagramAccount, whatsappNumber, businessEmail, businessHours, description, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)', [
                 businessInfo.id,
                 businessInfo.instagramAccount,
                 businessInfo.whatsappNumber,
@@ -24,7 +25,7 @@ export class BusinessInfoDAO {
                 businessInfo.businessHours,
                 businessInfo.description,
                 timestampForStorage(businessInfo.updatedAt)
-            ]);
+            ]));
         } catch (error: any) {
             throw new Error('Error registering business info: ' + error.message)
         }
@@ -91,7 +92,8 @@ export class BusinessInfoDAO {
         values.push(timestampForStorage(new Date()));
 
         try {
-            await connection.query(`UPDATE businessInfo  SET ${fields.join(', ')} WHERE id = ?`,[...values, id]);
+            await auditedWrite(connection, 'business', id, 'update', db =>
+                db.query(`UPDATE businessInfo SET ${fields.join(', ')} WHERE id = ?`, [...values, id]));
         } catch (error: any) {
             throw new Error('Error updating business info : ' + error.message)
         }
@@ -100,7 +102,7 @@ export class BusinessInfoDAO {
 
     public async delete(id: string): Promise<void> {
         try {
-            await connection.query('DELETE FROM businessInfo WHERE id = ?', [id]);
+            await auditedWrite(connection, 'business', id, 'delete', db => db.query('DELETE FROM businessInfo WHERE id = ?', [id]));
         } catch (error: any) {
             throw new Error('Error deleting business info: ' + error.message);
         }

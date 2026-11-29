@@ -3,6 +3,10 @@
     {
       "path": "/internal/event-status",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/internal/admin-history-cleanup",
+      "schedule": "0 4 * * *"
     }
   ]
 }

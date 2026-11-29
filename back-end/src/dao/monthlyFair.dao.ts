@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Pool, PoolConnection, RowDataPacket } from 'mysql2/promise'
 import { rememberEventLocation } from './eventLocation.dao'
+import { historySnapshot, recordAdminAction } from './adminHistory.dao'
 
 const title = 'Brotando Feiras'
 const address = 'Praça da Matriz, Centro, Tabuleiro do Norte, Ceará, Brasil'
@@ -67,6 +68,9 @@ export async function fillMonthlyFair(pool: Pool, date: string, recreate = false
                 VALUES (?, ?, ?, '06:00', '12:00', ?, ?, ?, 'PENDING', CURRENT_TIMESTAMP(6))
             `, [eventId, title, date, address, latitude, longitude])
             await rememberEventLocation(db, eventId)
+            if (recreate) {
+                await recordAdminAction(db, 'event', eventId, 'restore', null, await historySnapshot(db, 'event', eventId))
+            }
         }
         await db.commit()
         return create

@@ -17,6 +17,7 @@ const AdminUsersMessages = lazy(() => import('./AdminUsersMessages'))
 const AdminBusinessInfo = lazy(() => import('./AdminBusinessInfo'))
 const AdminEvents = lazy(() => import('./AdminEvents'))
 const AdminAdministrators = lazy(() => import('./AdminAdministrators'))
+const AdminHistory = lazy(() => import('./AdminHistory'))
 
 const AdminArea = ({ activeSection = 'dashboard' }: { activeSection?: AdminSection }) => {
     const signedIn = useSyncExternalStore(subscribeAuthState, isAuthenticated)
@@ -150,6 +151,8 @@ const AdminArea = ({ activeSection = 'dashboard' }: { activeSection?: AdminSecti
                             <AdminAdministrators />
                         ) : activeSection === 'mensagens' ? (
                             <AdminUsersMessages />
+                        ) : activeSection === 'historico' ? (
+                            <AdminHistory />
                         ) : (
                             <div className="admin-area-placeholder">
                                 Seção administrativa indisponível.
