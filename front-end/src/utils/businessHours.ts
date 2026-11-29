@@ -34,10 +34,11 @@ export function parseWeeklyBusinessHours(value: string | null | undefined): Week
     if (!entries.length) return null
 
     for (const entry of entries) {
-        const match = entry.match(/^(.+?):\s*(Não atendemos|(\d{2}:\d{2})\s+às?\s+(\d{2}:\d{2}))$/i)
+        const match = entry.match(/^(.+?):\s*(?:(Não atendemos)(?: \((\d{2}:\d{2})?-(\d{2}:\d{2})?\))?|(\d{2}:\d{2})\s+às?\s+(\d{2}:\d{2}))$/i)
         if (!match) return null
 
-        const dayRange = match[1].trim().split('-')
+        const [, range, closed, savedStart, savedEnd, openStart, openEnd] = match
+        const dayRange = range.trim().split('-')
         const firstIndex = weekdays.findIndex(({ label }) => label.toLowerCase() === dayRange[0].trim().toLowerCase())
         const lastIndex = dayRange.length === 2
             ? weekdays.findIndex(({ label }) => label.toLowerCase() === dayRange[1].trim().toLowerCase())
@@ -50,9 +51,9 @@ export function parseWeeklyBusinessHours(value: string | null | undefined): Week
             if (assignedDays.has(day.id)) return null
             assignedDays.add(day.id)
 
-            result[day.id] = match[2].toLowerCase() === 'não atendemos'
-                ? { closed: true, opensAt: '', closesAt: '' }
-                : { closed: false, opensAt: match[3], closesAt: match[4] }
+            result[day.id] = closed
+                ? { closed: true, opensAt: savedStart ?? '', closesAt: savedEnd ?? '' }
+                : { closed: false, opensAt: openStart, closesAt: openEnd }
         }
     }
 
@@ -97,13 +98,24 @@ export function formatWeeklyBusinessHours(hours: WeeklyBusinessHours): string {
         const range = start === end
             ? weekdays[start].label
             : `${weekdays[start].label}-${weekdays[end].label}`
-        const hoursText = schedule.closed
-            ? 'Não atendemos'
-            : `${schedule.opensAt} às ${schedule.closesAt}`
+        let hoursText = `${schedule.opensAt} às ${schedule.closesAt}`
+        if (schedule.closed) {
+            const savedTimes = schedule.opensAt || schedule.closesAt
+                ? ` (${schedule.opensAt}-${schedule.closesAt})`
+                : ''
+            hoursText = `Não atendemos${savedTimes}`
+        }
         return `${range}: ${hoursText}`
     }).join('; ')
 }
 
 export function getBusinessHoursLines(value: string | null | undefined): string[] {
-    return value?.split(/[;\n]/).map((line) => line.trim()).filter(Boolean) ?? []
+    if (!value?.trim()) return []
+    const hours = parseWeeklyBusinessHours(value)
+    if (!hours) return value.split(/[;\n]/).map((line) => line.trim()).filter(Boolean)
+
+    for (const { id } of weekdays) {
+        if (hours[id].closed) hours[id] = { closed: true, opensAt: '', closesAt: '' }
+    }
+    return formatWeeklyBusinessHours(hours).split('; ')
 }

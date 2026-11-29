@@ -166,9 +166,7 @@ const AdminBusinessInfo = () => {
     const handleDayClosedChange = (day: WeekdayId, closed: boolean) => {
         setWeeklyHours((current) => ({
             ...current,
-            [day]: closed
-                ? { closed, opensAt: '', closesAt: '' }
-                : { ...current[day], closed },
+            [day]: { ...current[day], closed },
         }))
         setError(null)
         setStatusMessage(null)
