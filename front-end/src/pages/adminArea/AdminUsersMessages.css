@@ -176,8 +176,7 @@
     color: #fff;
 }
 
-.admin-user-messages button:focus-visible,
-.admin-user-messages a:focus-visible,
+.admin-user-messages :is(button, a):where(:not(.admin-record-action)):focus-visible,
 .admin-user-message-backdrop button:focus-visible,
 .admin-user-message-backdrop a:focus-visible {
     outline: 2px solid var(--brand-orange);
@@ -453,25 +452,15 @@
     margin-bottom: 18px;
 }
 
-.admin-user-message-back-button,
-.admin-user-message-delete-button,
-.admin-user-message-reply-button {
-    display: inline-flex;
-    min-height: 42px;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    padding: 0 16px;
-    border: 1px solid var(--border-default);
-    border-radius: 9px;
-    background: var(--theme-surface, #fff);
-    color: var(--theme-text-secondary, #49634f);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+.admin-user-message-detail-toolbar .admin-record-action {
+    height: auto;
+    min-height: 36px;
+    gap: 8px;
+    padding: 6px 12px;
+}
+
+.admin-user-message-detail-toolbar .admin-record-action svg {
+    flex: none;
 }
 
 .admin-user-message-detail-actions {
@@ -480,60 +469,6 @@
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
-}
-
-.admin-user-message-back-button {
-    border-color: var(--brand-green-dark);
-    background: var(--brand-green-dark);
-    color: #fff;
-}
-
-.admin-user-message-reply-button {
-    border-color: var(--brand-green-dark);
-    background: var(--theme-surface, #fff);
-    color: var(--theme-accent, var(--brand-green-dark));
-}
-
-.admin-user-message-reply-button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-.admin-user-message-reply-button:not(:disabled):hover {
-    background: var(--theme-surface-muted, #edf5e9);
-}
-
-.admin-user-message-reply-button.is-whatsapp:not(:disabled):hover {
-    border-color: var(--theme-success-border, #25d366);
-    background: var(--theme-surface-muted, #eaf7ee);
-}
-
-.admin-user-message-back-button:hover {
-    border-color: var(--brand-green-hover);
-    background: var(--brand-green-hover);
-}
-
-.admin-user-message-delete-button:hover {
-    border-color: var(--theme-danger-border, #d8b9af);
-    background: var(--theme-danger-surface, #fff4ef);
-    color: var(--theme-danger-text, #9a4936);
-}
-
-.admin-user-message-back-button svg,
-.admin-user-message-delete-button svg,
-.admin-user-message-reply-button svg {
-    width: 17px;
-    height: 17px;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 2;
-}
-
-.admin-user-message-reply-button.is-whatsapp svg {
-    width: 19px;
-    height: 19px;
-    flex: none;
 }
 
 .admin-user-message-detail-card {
@@ -958,17 +893,10 @@
         flex: 1 1 auto;
     }
 
-    .admin-user-message-back-button,
-    .admin-user-message-reply-button,
-    .admin-user-message-delete-button {
+    .admin-user-message-detail-toolbar .admin-record-action {
         min-width: 0;
-        min-height: 40px;
+        min-height: 44px;
         padding: 8px;
-        font-size: 12px;
-    }
-
-    .admin-user-message-detail-toolbar svg {
-        flex-shrink: 0;
     }
 
     .admin-user-messages-state {

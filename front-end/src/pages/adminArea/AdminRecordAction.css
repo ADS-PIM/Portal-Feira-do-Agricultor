@@ -1,0 +1,64 @@
+.admin-record-action {
+    --action-background: var(--theme-surface-muted, #f3f5f0);
+    --action-border: var(--theme-border, #d9dfd3);
+    --action-color: var(--theme-text-secondary, #44513e);
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--action-border);
+    border-radius: 8px;
+    background: var(--action-background);
+    color: var(--action-color);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-record-action:is(:hover, :focus-visible):not(:disabled) {
+    background: color-mix(in srgb, var(--action-background) 82%, var(--action-color));
+    box-shadow: 0 2px 4px #26362412;
+}
+
+.admin-record-action:focus-visible {
+    outline: 2px solid var(--action-color);
+    outline-offset: 3px;
+}
+
+.admin-record-action.is-delete {
+    --action-background: var(--theme-danger-surface, #fff0f0);
+    --action-border: var(--theme-danger-border, #e9aaaa);
+    --action-color: var(--theme-danger-text, #b42318);
+}
+
+.admin-record-action.is-info {
+    --action-background: var(--theme-info-surface, #e8f0ff);
+    --action-border: var(--theme-info-border, #aac5f5);
+    --action-color: var(--theme-info-text, #1f56d9);
+}
+
+.admin-record-action.is-success {
+    --action-background: var(--theme-success-surface, #edf7ee);
+    --action-border: var(--theme-success-border, #a9caae);
+    --action-color: var(--theme-success-text, #236634);
+}
+
+.admin-record-action:disabled {
+    background: var(--theme-surface-muted, #f6f6f4);
+    border-color: var(--theme-border, #e8e8e3);
+    color: var(--theme-text-muted, #a7aaa2);
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.admin-record-action svg {
+    width: 16px;
+    height: 16px;
+}

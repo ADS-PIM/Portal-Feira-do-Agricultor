@@ -7,9 +7,11 @@ import {
     type UserMessage,
 } from '../../services/messageService'
 import { getUserFacingError } from '../../services/errors'
+import './AdminRecordAction.css'
 import './AdminUsersMessages.css'
 
 type MessageFilter = 'all' | 'unread' | 'read'
+type MarkReadAction = { status: 'pending' } | { status: 'error'; message: string }
 
 const SUBJECT_LABELS: Record<string, string> = {
     DOUBT: 'Dúvida',
@@ -78,12 +80,16 @@ function getWhatsAppUrl(phone: string | null | undefined, message: UserMessage):
 function UserMessageDetails({
     message,
     error,
+    isMarkingAsRead,
     onBack,
+    onMarkAsRead,
     onDelete,
 }: {
     message: UserMessage
     error: string | null
+    isMarkingAsRead: boolean
     onBack: () => void
+    onMarkAsRead: () => void
     onDelete: () => void
 }) {
     const email = message.email?.trim()
@@ -92,37 +98,48 @@ function UserMessageDetails({
     return (
         <section className="admin-user-message-detail" aria-labelledby="admin-user-message-detail-title">
             <div className="admin-user-message-detail-toolbar">
-                <button type="button" className="admin-user-message-back-button" onClick={onBack}>
+                <button type="button" className="admin-record-action" onClick={onBack}>
                     <Icon name="arrowLeft" />
                     Voltar para mensagens
                 </button>
                 <div className="admin-user-message-detail-actions">
+                    {!message.isRead && (
+                        <button
+                            type="button"
+                            className="admin-record-action is-success"
+                            onClick={onMarkAsRead}
+                            disabled={isMarkingAsRead}
+                        >
+                            <Icon name="check" />
+                            {isMarkingAsRead ? 'Marcando como lida...' : 'Marcar como lida'}
+                        </button>
+                    )}
                     {email ? (
                         <a
-                            className="admin-user-message-reply-button"
+                            className="admin-record-action is-info"
                             href={`mailto:${email}?subject=${encodeURIComponent(`Re: ${displayValue(message.title)}`)}`}
                         >
                             <Icon name="email" />
                             Responder por e-mail
                         </a>
                     ) : (
-                        <button type="button" className="admin-user-message-reply-button" disabled>
+                        <button type="button" className="admin-record-action is-info" disabled>
                             <Icon name="email" />
                             Responder por e-mail
                         </button>
                     )}
                     {whatsappUrl ? (
-                        <a className="admin-user-message-reply-button is-whatsapp" href={whatsappUrl} target="_blank" rel="noreferrer">
+                        <a className="admin-record-action is-success" href={whatsappUrl} target="_blank" rel="noreferrer">
                             <Icon name="whatsapp" />
                             Responder pelo WhatsApp
                         </a>
                     ) : (
-                        <button type="button" className="admin-user-message-reply-button is-whatsapp" disabled>
+                        <button type="button" className="admin-record-action is-success" disabled>
                             <Icon name="whatsapp" />
                             Responder pelo WhatsApp
                         </button>
                     )}
-                    <button type="button" className="admin-user-message-delete-button" onClick={onDelete}>
+                    <button type="button" className="admin-record-action is-delete" onClick={onDelete}>
                         <Icon name="trash" />
                         Excluir mensagem
                     </button>
@@ -134,7 +151,7 @@ function UserMessageDetails({
             <article className="admin-user-message-detail-card">
                 <header className="admin-user-message-detail-header">
                     <h2 id="admin-user-message-detail-title">Detalhes da mensagem</h2>
-                    <div className="admin-user-message-read-status">
+                    <div className="admin-user-message-read-status" role="status">
                         <span>Status de leitura</span>
                         <strong className={!message.isRead ? 'is-unread' : ''}>
                             {message.isRead ? 'Lida' : 'Não lida'}
@@ -167,7 +184,8 @@ function AdminUsersMessages() {
     const [loadError, setLoadError] = useState<string | null>(null)
     const [actionError, setActionError] = useState<string | null>(null)
     const [filter, setFilter] = useState<MessageFilter>('all')
-    const [selectedMessage, setSelectedMessage] = useState<UserMessage | null>(null)
+    const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null)
+    const [markReadActions, setMarkReadActions] = useState(new Map<string, MarkReadAction>())
     const [pendingDeletion, setPendingDeletion] = useState<UserMessage | null>(null)
     const [isDeleting, setIsDeleting] = useState(false)
     const [reloadKey, setReloadKey] = useState(0)
@@ -195,6 +213,8 @@ function AdminUsersMessages() {
         return () => controller.abort()
     }, [reloadKey])
 
+    const selectedMessage = messages.find(message => message.id === selectedMessageId)
+    const markReadAction = selectedMessage ? markReadActions.get(selectedMessage.id) : undefined
     const unreadCount = messages.filter(message => !message.isRead).length
     const readCount = messages.filter(message => message.isRead).length
     const filteredMessages = useMemo(
@@ -206,17 +226,24 @@ function AdminUsersMessages() {
         [filter, messages],
     )
 
-    const openMessage = async (message: UserMessage) => {
-        setSelectedMessage(message)
+    const markMessageAsRead = async (message: UserMessage) => {
+        if (message.isRead || markReadActions.get(message.id)?.status === 'pending') return
         setActionError(null)
-        if (message.isRead) return
+        setMarkReadActions(current => new Map(current).set(message.id, { status: 'pending' }))
 
         try {
             await markUserMessageAsRead(message.id)
             setMessages(current => current.map(item => item.id === message.id ? { ...item, isRead: true } : item))
-            setSelectedMessage(current => current?.id === message.id ? { ...current, isRead: true } : current)
+            setMarkReadActions(current => {
+                const next = new Map(current)
+                next.delete(message.id)
+                return next
+            })
         } catch (error) {
-            setActionError(getUserFacingError(error, 'Não foi possível atualizar o status da mensagem.'))
+            const errorMessage = getUserFacingError(error, 'Não foi possível marcar a mensagem como lida.')
+            setMarkReadActions(current => current.has(message.id)
+                ? new Map(current).set(message.id, { status: 'error', message: errorMessage })
+                : current)
         }
     }
 
@@ -227,7 +254,13 @@ function AdminUsersMessages() {
         try {
             await deleteUserMessage(pendingDeletion.id)
             setMessages(current => current.filter(message => message.id !== pendingDeletion.id))
-            if (selectedMessage?.id === pendingDeletion.id) setSelectedMessage(null)
+            setSelectedMessageId(current => current === pendingDeletion.id ? null : current)
+            setMarkReadActions(current => {
+                if (!current.has(pendingDeletion.id)) return current
+                const next = new Map(current)
+                next.delete(pendingDeletion.id)
+                return next
+            })
             setPendingDeletion(null)
         } catch (error) {
             setActionError(getUserFacingError(error, 'Não foi possível excluir esta mensagem. Tente novamente.'))
@@ -259,11 +292,13 @@ function AdminUsersMessages() {
                 {selectedMessage ? (
                     <UserMessageDetails
                         message={selectedMessage}
-                        error={actionError}
+                        error={actionError ?? (markReadAction?.status === 'error' ? markReadAction.message : null)}
+                        isMarkingAsRead={markReadAction?.status === 'pending'}
                         onBack={() => {
-                            setSelectedMessage(null)
+                            setSelectedMessageId(null)
                             setActionError(null)
                         }}
+                        onMarkAsRead={() => void markMessageAsRead(selectedMessage)}
                         onDelete={() => {
                             setActionError(null)
                             setPendingDeletion(selectedMessage)
@@ -296,7 +331,7 @@ function AdminUsersMessages() {
                             <span className="admin-message-stat-icon"><Icon name="eye" /></span>
                             <h2>Lidas</h2>
                             <strong>{isLoading ? '—' : readCount}</strong>
-                            <p>Já visualizadas pela equipe</p>
+                            <p>Marcadas como lidas pela equipe</p>
                         </article>
                     </section>
                 )}
@@ -392,7 +427,15 @@ function AdminUsersMessages() {
                                                 </td>
                                                 <td className="admin-user-message-actions-cell" role="cell">
                                                     <div className="admin-user-message-row-actions">
-                                                        <button type="button" className="is-primary" onClick={() => void openMessage(message)} aria-label={`Abrir mensagem: ${displayValue(message.title)}`}>
+                                                        <button
+                                                            type="button"
+                                                            className="is-primary"
+                                                            aria-label={`Abrir mensagem: ${displayValue(message.title)}`}
+                                                            onClick={() => {
+                                                                setSelectedMessageId(message.id)
+                                                                setActionError(null)
+                                                            }}
+                                                        >
                                                             <Icon name="eye" />
                                                             <span>Abrir</span>
                                                         </button>

@@ -7,6 +7,7 @@ import { formatRegistrationDate, registrationTime } from '../../utils/adminRegis
 import { createAdmin, getAdmins, reactivateAdmin, updateAdmin, type AdminRecord } from '../../services/adminService'
 import { AUTH_STATE_CHANGE_EVENT, getAdminId, getAdminProfile } from '../../services/authToken'
 import { getUserFacingError } from '../../services/errors'
+import './AdminRecordAction.css'
 import './AdminAdministrators.css'
 import './AdminEvents.css'
 
@@ -368,7 +369,7 @@ const AdminAdministrators = () => {
                                             {canManageAdmins && <div className="admin-managers-actions" role="cell">
                                                 <button
                                                     type="button"
-                                                    className="admin-managers-action-button is-edit"
+                                                    className="admin-record-action admin-managers-action-button is-edit is-info"
                                                     disabled={Boolean(admin.anonymizedAt) || (admin.role === 'SUPER_ADMIN' && admin.id !== getAdminId())}
                                                     onClick={() => {
                                                         setEditingAdminId(admin.id)
@@ -402,7 +403,7 @@ const AdminAdministrators = () => {
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    className={`admin-managers-action-button is-toggle ${admin.active ? 'is-delete' : 'is-reactivate'}`}
+                                                    className={`admin-record-action admin-managers-action-button is-toggle ${admin.active ? 'is-delete' : 'is-reactivate is-success'}`}
                                                     disabled={Boolean(admin.anonymizedAt) || admin.id === getAdminId() || updatingStatus !== null}
                                                     onClick={() => handleToggleStatus(admin)}
                                                     aria-label={`${admin.active ? 'Excluir' : 'Reativar'} ${admin.name}`}
