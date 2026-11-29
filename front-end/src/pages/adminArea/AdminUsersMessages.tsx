@@ -139,10 +139,12 @@ function UserMessageDetails({
                             Responder pelo WhatsApp
                         </button>
                     )}
-                    <button type="button" className="admin-record-action is-delete" onClick={onDelete}>
-                        <Icon name="trash" />
-                        Excluir mensagem
-                    </button>
+                    {message.isRead && (
+                        <button type="button" className="admin-record-action is-delete" onClick={onDelete}>
+                            <Icon name="trash" />
+                            Excluir mensagem
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -439,18 +441,20 @@ function AdminUsersMessages() {
                                                             <Icon name="eye" />
                                                             <span>Abrir</span>
                                                         </button>
-                                                        <button
-                                                            type="button"
-                                                            className="is-delete"
-                                                            aria-label={`Excluir mensagem: ${displayValue(message.title)}`}
-                                                            onClick={() => {
-                                                                setActionError(null)
-                                                                setPendingDeletion(message)
-                                                            }}
-                                                        >
-                                                            <Icon name="trash" />
-                                                            <span>Excluir</span>
-                                                        </button>
+                                                        {message.isRead && (
+                                                            <button
+                                                                type="button"
+                                                                className="is-delete"
+                                                                aria-label={`Excluir mensagem: ${displayValue(message.title)}`}
+                                                                onClick={() => {
+                                                                    setActionError(null)
+                                                                    setPendingDeletion(message)
+                                                                }}
+                                                            >
+                                                                <Icon name="trash" />
+                                                                <span>Excluir</span>
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 </td>
                                             </tr>

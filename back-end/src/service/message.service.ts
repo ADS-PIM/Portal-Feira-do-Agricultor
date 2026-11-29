@@ -28,7 +28,7 @@ export class MessageService {
         return this.messageDAO.markAsRead(id);
     }
 
-    public async delete(id: string): Promise<boolean> {
+    public async delete(id: string) {
         return this.messageDAO.delete(id);
     }
 }

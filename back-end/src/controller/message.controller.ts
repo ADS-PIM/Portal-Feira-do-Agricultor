@@ -71,8 +71,11 @@ export class MessageController {
     public async delete(req: AuthRequest, res: Response) {
         try {
             const targetMessageId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-            const deleted = await this.messageService.delete(targetMessageId);
-            if (!deleted) {
+            const result = await this.messageService.delete(targetMessageId);
+            if (result === 'unread') {
+                return res.status(409).json({ error: 'Marque a mensagem como lida antes de excluí-la.' });
+            }
+            if (result === 'notFound') {
                 return res.status(404).json({ error: 'Message not found' });
             }
 

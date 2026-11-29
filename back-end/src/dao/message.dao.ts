@@ -1,5 +1,5 @@
 import { connection } from '../util/connection';
-import { RowDataPacket } from 'mysql2';
+import { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { MessageSearchDTO } from '../dto/message.dto';
 import { Message, MessageSubject, propsMessage } from '../model/message';
 
@@ -79,10 +79,15 @@ export class MessageDAO {
         }
     }
 
-    public async delete(id: string): Promise<boolean> {
+    public async delete(id: string): Promise<'deleted' | 'unread' | 'notFound'> {
         try {
-            const [result]: any = await connection.query('DELETE FROM message WHERE id = ?', [id]);
-            return result.affectedRows > 0;
+            const [result] = await connection.query<ResultSetHeader>(
+                'DELETE FROM message WHERE id = ? AND isRead = TRUE', [id],
+            );
+            if (result.affectedRows > 0) return 'deleted';
+
+            const [rows] = await connection.query<RowDataPacket[]>('SELECT id FROM message WHERE id = ?', [id]);
+            return rows.length ? 'unread' : 'notFound';
         } catch (error: any) {
             throw new Error('Error deleting message: ' + error.message);
         }
