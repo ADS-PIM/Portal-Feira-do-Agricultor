@@ -559,19 +559,27 @@
 }
 
 .admin-event-action {
+    --event-action-surface: var(--theme-surface, #fff);
+    --event-action-border: var(--theme-border, #e1ddd8);
+    --event-action-color: var(--theme-accent, var(--brand-green-dark));
+    --event-action-tint: var(--theme-success-text, var(--brand-green));
+    box-sizing: border-box;
     display: inline-flex;
-    min-height: 36px;
+    min-height: 38px;
     align-items: center;
     justify-content: center;
     gap: 6px;
     padding: 0 12px;
-    border: 1px solid var(--theme-border, #e1ddd8);
+    border: 1px solid var(--event-action-border);
     border-radius: 7px;
-    background: var(--theme-surface, #fff);
+    background: var(--event-action-surface);
+    color: var(--event-action-color);
     font: inherit;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
+    text-decoration: none;
     cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .admin-event-action svg {
@@ -583,34 +591,14 @@
     stroke-width: 2;
 }
 
-.admin-event-action.is-edit {
-    color: var(--theme-accent, var(--brand-green-dark));
-}
-
-.admin-event-action.is-view {
-    border-color: var(--theme-border, #d6e5ce);
-    background: var(--theme-surface-muted, #eff6eb);
-    color: var(--theme-accent, var(--brand-green-dark));
-    text-decoration: none;
-}
-
 .admin-event-action.is-delete {
-    border-color: var(--theme-danger-text, #c5252f);
-    color: var(--theme-danger-text, #c5252f);
-    font-weight: 700;
+    --event-action-color: var(--theme-danger-text, #c5252f);
+    --event-action-tint: var(--event-action-color);
 }
 
-.admin-event-action:hover,
-.admin-event-action:focus-visible {
-    background: var(--theme-surface-muted, #f8f7f5);
-    border-color: currentColor;
-}
-
-.admin-event-action.is-delete:hover,
-.admin-event-action.is-delete:focus-visible {
-    background: var(--theme-danger-surface, #fff0f1);
-    border-color: currentColor;
-    color: var(--theme-danger-text, #a61f27);
+.admin-event-action:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--event-action-surface), var(--event-action-tint) 8%);
+    border-color: color-mix(in srgb, var(--event-action-border), var(--event-action-tint) 40%);
 }
 
 .admin-events :is(button, a):focus-visible {
@@ -618,8 +606,13 @@
     outline-offset: 3px;
 }
 
+.admin-events .admin-event-action:focus-visible {
+    outline-color: var(--event-action-tint);
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .admin-event-card {
+    .admin-event-card,
+    .admin-event-action {
         transition: none;
     }
 }

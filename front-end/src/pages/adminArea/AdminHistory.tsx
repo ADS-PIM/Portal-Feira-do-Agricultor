@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Icon from '../../components/Icon'
 import { apiFetch } from '../../services/api'
 import { getUserFacingError } from '../../services/errors'
@@ -9,7 +9,12 @@ const resources = {
     event: 'Evento', business: 'Informações da feira', image: 'Imagem de evento',
     admin: 'Conta administrativa', message: 'Mensagem',
 }
-const actions = { create: 'Criação', update: 'Edição', delete: 'Exclusão', restore: 'Recriação' }
+const actions = {
+    create: { label: 'Criação', icon: 'plus' },
+    update: { label: 'Edição', icon: 'edit' },
+    delete: { label: 'Exclusão', icon: 'trash' },
+    restore: { label: 'Recriação', icon: 'check' },
+} as const
 const fields: Record<string, string> = {
     title: 'Título', date: 'Data', startAt: 'Início', endAt: 'Término', description: 'Descrição',
     localAddress: 'Endereço', localLatitude: 'Latitude', localLongitude: 'Longitude', state: 'Situação',
@@ -48,33 +53,60 @@ function formatValue(field: string, value: Snapshot[string]) {
 }
 
 function HistoryEntry({ entry }: { entry: Entry }) {
+    const [isOpen, setIsOpen] = useState(false)
+    const [contentHeight, setContentHeight] = useState(0)
+    const contentRef = useRef<HTMLDivElement>(null)
+    const panelId = useId()
     const { beforeValues, afterValues } = entry
     const changedFields = Object.keys({ ...beforeValues, ...afterValues }).filter(field => field !== 'eventId')
-    const summary = entry.resource === 'message' && entry.action === 'update' ? 'Leitura' : actions[entry.action]
+    const isReading = entry.resource === 'message' && entry.action === 'update'
+    const action = isReading ? { label: 'Leitura', icon: 'eye' } as const : actions[entry.action]
+
+    useEffect(() => {
+        const content = contentRef.current
+        if (!content) return
+
+        setContentHeight(content.offsetHeight)
+        const observer = new ResizeObserver(([entry]) => {
+            // Measure in CSS pixels so the panel also fits at other page zoom levels.
+            setContentHeight(entry.borderBoxSize?.[0]?.blockSize ?? content.offsetHeight)
+        })
+        observer.observe(content, { box: 'border-box' })
+        return () => observer.disconnect()
+    }, [])
+
     return (
-        <details className="history-entry">
-            <summary>
+        <div className="history-entry" data-action={isReading ? 'read' : entry.action}>
+            <button type="button" className="history-entry-toggle" aria-expanded={isOpen} aria-controls={panelId}
+                onClick={() => setIsOpen(open => !open)}>
+                <span className="history-action-icon"><Icon name={action.icon} /></span>
                 <span className="history-entry-text">
-                    <strong>{summary} · {resources[entry.resource]}{entry.targetLabel && ` — ${entry.targetLabel}`}</strong>
-                    {entry.action === 'update' && entry.resource !== 'message' && (
+                    <strong>{resources[entry.resource]}{entry.targetLabel && ` — ${entry.targetLabel}`}</strong>
+                    {entry.action === 'update' && !isReading && changedFields.length > 0 && (
                         <span className="history-changed-fields">{changedFields.map(field => fields[field] ?? field).join(', ')}</span>
                     )}
-                    <span>{entry.actorName} · <time dateTime={entry.occurredAt}>{dateTime.format(new Date(entry.occurredAt))}</time></span>
+                    <span className="history-entry-meta">
+                        <span className="history-action-label">{action.label}</span>
+                        <span>{entry.actorName}</span>
+                        <time dateTime={entry.occurredAt}>{dateTime.format(new Date(entry.occurredAt))}</time>
+                    </span>
                 </span>
                 <Icon name="chevronDown" className="history-chevron" />
-            </summary>
-            <div className="history-entry-detail">
-                {changedFields.map(field => (
-                    <div className="history-field" key={field}>
-                        <h3>{fields[field] ?? field}</h3>
-                        <dl>
-                            {beforeValues && field in beforeValues && <div><dt>Antes</dt><dd>{formatValue(field, beforeValues[field])}</dd></div>}
-                            {afterValues && field in afterValues && <div><dt>Depois</dt><dd>{formatValue(field, afterValues[field])}</dd></div>}
-                        </dl>
-                    </div>
-                ))}
+            </button>
+            <div id={panelId} className="history-entry-panel" style={{ height: isOpen ? contentHeight : 0 }} inert={!isOpen}>
+                <div ref={contentRef} className="history-entry-detail">
+                    {changedFields.map(field => (
+                        <div className="history-field" key={field}>
+                            <h3>{fields[field] ?? field}</h3>
+                            <dl>
+                                {beforeValues && field in beforeValues && <div><dt>Antes</dt><dd>{formatValue(field, beforeValues[field])}</dd></div>}
+                                {afterValues && field in afterValues && <div className="history-value-after"><dt>Depois</dt><dd>{formatValue(field, afterValues[field])}</dd></div>}
+                            </dl>
+                        </div>
+                    ))}
+                </div>
             </div>
-        </details>
+        </div>
     )
 }
 
@@ -141,7 +173,7 @@ export default function AdminHistory() {
                 {pagination('top')}
                 {loading && <p role="status">Carregando ações…</p>}
                 {!loading && !error && !page?.entries.length && <p role="status">Nenhuma ação administrativa registrada no último mês.</p>}
-                {error && <><p role="alert">{error}</p><button type="button" onClick={() => load([...cursors])}>Tentar novamente</button></>}
+                {error && <><p role="alert">{error}</p><button type="button" className="history-retry" onClick={() => load([...cursors])}>Tentar novamente</button></>}
                 {page && page.entries.length > 0 && <ol id="history-list" className="history-list" aria-busy={loading}>
                     {page.entries.map(entry => <li key={entry.id}><HistoryEntry entry={entry} /></li>)}
                 </ol>}
