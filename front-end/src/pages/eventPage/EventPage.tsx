@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import Icon from '../../components/Icon'
 import Header from '../../components/Header/Header'
 import Footer from '../../components/Footer/Footer'
@@ -12,6 +12,20 @@ import '../../components/Calendar/CalendarStatus.css'
 import './EventPage.css'
 
 const LocationMap = lazy(() => import('../../components/Location/LocationMap'))
+
+class EventMapBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+    state = { failed: false }
+
+    static getDerivedStateFromError() {
+        return { failed: true }
+    }
+
+    render() {
+        return this.state.failed
+            ? <p role="status">Não foi possível carregar o mapa. Use o link abaixo para traçar a rota.</p>
+            : this.props.children
+    }
+}
 
 const EVENT_STATE_LABELS: Record<EventDetails['state'], string> = {
     PENDING: 'Agendado',
@@ -321,9 +335,11 @@ function EventPage({ eventId }: { eventId: string }) {
                                 <section className="event-page-location" aria-labelledby="event-page-location-title">
                                     <div className={`event-page-map${mapCoordinates ? ' has-coordinates' : ''}`}>
                                         {mapCoordinates ? (
-                                            <Suspense fallback={<p role="status">Carregando mapa...</p>}>
-                                                <LocationMap coordinates={mapCoordinates} label={`Mapa de localização de ${event.title}`} />
-                                            </Suspense>
+                                            <EventMapBoundary>
+                                                <Suspense fallback={<p role="status">Carregando mapa...</p>}>
+                                                    <LocationMap coordinates={mapCoordinates} label={`Mapa de localização de ${event.title}`} />
+                                                </Suspense>
+                                            </EventMapBoundary>
                                         ) : (
                                             <p>
                                                 {hasAddress

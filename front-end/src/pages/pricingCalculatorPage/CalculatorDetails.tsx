@@ -1,22 +1,9 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import Icon from '../../components/Icon'
 
 export function CalculatorDetails({ title, children }: { title: string; children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
-  const [panelHeight, setPanelHeight] = useState(0)
-  const contentRef = useRef<HTMLDivElement>(null)
   const panelId = `calculator-details-${useId()}`
-
-  useEffect(() => {
-    const content = contentRef.current
-    if (!content) return
-
-    const updateHeight = () => setPanelHeight(content.getBoundingClientRect().height)
-    const observer = new ResizeObserver(updateHeight)
-    observer.observe(content)
-    updateHeight()
-    return () => observer.disconnect()
-  }, [])
 
   return (
     <section className={`markup-details${isOpen ? ' is-open' : ''}`}>
@@ -29,8 +16,10 @@ export function CalculatorDetails({ title, children }: { title: string; children
       >
         <span className="markup-details-title">{title}<Icon name="chevronDown" /></span>
       </button>
-      <div id={panelId} className="markup-details-panel" style={{ height: isOpen ? panelHeight : 0 }} inert={!isOpen}>
-        <div ref={contentRef} className="markup-details-body">{children}</div>
+      <div id={panelId} className="markup-details-panel collapsible-panel" inert={!isOpen}>
+        <div className="collapsible-panel-clip">
+          <div className="markup-details-body">{children}</div>
+        </div>
       </div>
     </section>
   )

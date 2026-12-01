@@ -98,6 +98,28 @@ textarea {
     margin-top: auto;
 }
 
+/* Let expanded panels follow their content as the page zoom changes. */
+.collapsible-panel {
+    display: grid;
+    grid-template: 0fr / minmax(0, 1fr);
+    transition: grid-template-rows 420ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.collapsible-panel:not([inert]) {
+    grid-template-rows: 1fr;
+}
+
+.collapsible-panel-clip {
+    min-height: 0;
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .collapsible-panel {
+        transition-duration: 160ms;
+    }
+}
+
 :root {
     color-scheme: light;
     --font-family-base: "Now", sans-serif;

@@ -7,6 +7,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    // The map is loaded on demand, after Vite scans the initial page.
+    optimizeDeps: { include: ['leaflet'] },
     server: {
       proxy: {
         '/admin': {

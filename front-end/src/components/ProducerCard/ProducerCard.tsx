@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { getProducerProductGroups, type Producer } from '../../pages/producersPage/producersData'
 import Icon from '../Icon'
 import './ProducerCard.css'
@@ -9,20 +9,7 @@ type ProducerCardProps = {
 
 const ProducerCard = ({ producer }: ProducerCardProps) => {
   const [productsOpen, setProductsOpen] = useState(false)
-  const [productsHeight, setProductsHeight] = useState(0)
-  const productsContentRef = useRef<HTMLDivElement>(null)
   const productsId = `${producer.slug}-products`
-
-  useEffect(() => {
-    const content = productsContentRef.current
-    if (!content) return
-
-    const observer = new ResizeObserver(() => {
-      setProductsHeight(content.getBoundingClientRect().height)
-    })
-    observer.observe(content)
-    return () => observer.disconnect()
-  }, [])
 
   return (
     <article className="producer-card">
@@ -59,11 +46,10 @@ const ProducerCard = ({ producer }: ProducerCardProps) => {
           </button>
           <div
             id={productsId}
-            className={`producer-card-products-panel${productsOpen ? ' is-open' : ''}`}
-            style={{ height: productsOpen ? productsHeight : 0 }}
+            className="producer-card-products-panel collapsible-panel"
             inert={!productsOpen}
           >
-            <div ref={productsContentRef} className="producer-card-products-clip">
+            <div className="collapsible-panel-clip">
               <div className="producer-card-products">
                 {getProducerProductGroups(producer).map((group) => (
                   <section

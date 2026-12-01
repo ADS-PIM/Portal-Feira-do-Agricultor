@@ -269,7 +269,7 @@
     }
 
     .contact-page-content {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -280,7 +280,7 @@
     }
 
     .contact-row {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .contact-form-panel {
