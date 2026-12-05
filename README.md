@@ -153,9 +153,11 @@ No painel, **Histórico de ações** abre `/admin/historico`. Administradores at
 podem consultar o responsável, a data e as mudanças em eventos, imagens,
 informações da feira, contas e mensagens. A exclusão de um evento preserva seus
 dados e as referências da galeria no histórico. Para consultar pela API, use
-`GET /admin/history` com a sessão administrativa. Cada página traz até 25 ações
+`GET /admin/history` com a sessão administrativa. Cada página traz até 10 ações
 e um `nextCursor` para buscar as anteriores com `?before=<nextCursor>`.
-O painel mostra a página atual e o total, com os controles **Anterior** e **Próxima**.
+O painel permite combinar período (`days=7` ou `days=15`), tipo de ação (`action`)
+e responsável (`actor`, com um ID retornado em `actors`). Mantenha os mesmos
+filtros ao avançar com `before`.
 
 A consulta inclui as ações desde o mesmo dia e horário do mês anterior em UTC.
 Se o mês anterior for mais curto, o corte cai em seu último dia.

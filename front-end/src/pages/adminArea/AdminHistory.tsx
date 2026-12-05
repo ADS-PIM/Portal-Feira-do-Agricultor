@@ -3,6 +3,7 @@ import Icon from '../../components/Icon'
 import { apiFetch } from '../../services/api'
 import { getUserFacingError } from '../../services/errors'
 import { STATE_LABELS } from './eventFormLabels'
+import './AdminEvents.css'
 import './AdminHistory.css'
 
 const resources = {
@@ -15,6 +16,8 @@ const actions = {
     delete: { label: 'Exclusão', icon: 'trash' },
     restore: { label: 'Recriação', icon: 'check' },
 } as const
+const readingAction = { label: 'Leitura', icon: 'eye' } as const
+const actionFilters = { ...actions, read: readingAction }
 const fields: Record<string, string> = {
     title: 'Título', date: 'Data', startAt: 'Início', endAt: 'Término', description: 'Descrição',
     localAddress: 'Endereço', localLatitude: 'Latitude', localLongitude: 'Longitude', state: 'Situação',
@@ -35,7 +38,9 @@ type Entry = {
     beforeValues: Snapshot | null
     afterValues: Snapshot | null
 }
-type HistoryPage = { entries: Entry[]; nextCursor: string | null; remainingPages: number }
+type HistoryActor = { id: string; name: string }
+type HistoryPage = { entries: Entry[]; nextCursor: string | null; remainingPages: number; actors: HistoryActor[] }
+const defaultFilters = { days: '', action: '', actor: '' }
 const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium' })
 
 function formatValue(field: string, value: Snapshot[string]) {
@@ -60,7 +65,7 @@ function HistoryEntry({ entry }: { entry: Entry }) {
     const { beforeValues, afterValues } = entry
     const changedFields = Object.keys({ ...beforeValues, ...afterValues }).filter(field => field !== 'eventId')
     const isReading = entry.resource === 'message' && entry.action === 'update'
-    const action = isReading ? { label: 'Leitura', icon: 'eye' } as const : actions[entry.action]
+    const action = isReading ? readingAction : actions[entry.action]
 
     useEffect(() => {
         const content = contentRef.current
@@ -112,23 +117,33 @@ function HistoryEntry({ entry }: { entry: Entry }) {
 
 export default function AdminHistory() {
     const heading = useRef<HTMLHeadingElement>(null)
+    const [filters, setFilters] = useState(defaultFilters)
+    const [actors, setActors] = useState<HistoryActor[]>([])
     const [cursors, setCursors] = useState<string[]>([])
     const [page, setPage] = useState<(HistoryPage & { cursors: string[] }) | null>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
+    const hasFilters = Object.values(filters).some(Boolean)
 
     useEffect(() => {
         const controller = new AbortController()
         const cursor = cursors.at(-1)
-        const query = cursor ? `?before=${encodeURIComponent(cursor)}` : ''
+        const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value))
+        if (cursor) params.set('before', cursor)
+        const query = params.size ? `?${params}` : ''
         apiFetch<HistoryPage>(`admin/history${query}`, { signal: controller.signal, cache: 'no-store' })
             .then(result => {
                 if (controller.signal.aborted) return
-                // The oldest page can expire while the administrator is browsing.
+                // A page can become empty as older records expire.
                 if (cursor && !result.entries.length) {
                     setCursors([])
                     return
                 }
+                setActors(previous => {
+                    if (!filters.actor || result.actors.some(actor => actor.id === filters.actor)) return result.actors
+                    const selected = previous.find(actor => actor.id === filters.actor)
+                    return selected ? [...result.actors, selected] : result.actors
+                })
                 setPage({ ...result, cursors })
                 setLoading(false)
             })
@@ -138,14 +153,22 @@ export default function AdminHistory() {
                 setLoading(false)
             })
         return () => controller.abort()
-    }, [cursors])
+    }, [cursors, filters])
 
-    function load(nextCursors: string[]) {
+    function load(nextCursors: string[], focusHeading = true) {
         setLoading(true)
         setError('')
         setCursors(nextCursors)
-        heading.current?.focus({ preventScroll: true })
-        heading.current?.scrollIntoView({ block: 'start' })
+        if (focusHeading) {
+            heading.current?.focus({ preventScroll: true })
+            heading.current?.scrollIntoView({ block: 'start' })
+        }
+    }
+
+    function changeFilters(nextFilters: typeof defaultFilters) {
+        setFilters(nextFilters)
+        setPage(null)
+        load([], false)
     }
 
     function pagination(position: 'top' | 'bottom') {
@@ -170,13 +193,46 @@ export default function AdminHistory() {
                 <p>Ações do último mês. Selecione uma ação para ver os campos alterados.</p>
             </header>
             <div className="admin-events-workspace">
+                <div className="admin-events-filters history-filters" role="group" aria-label="Filtros do histórico">
+                    <label>
+                        Período
+                        <select value={filters.days} onChange={event => changeFilters({ ...filters, days: event.target.value })}>
+                            <option value="">Último mês</option>
+                            <option value="7">Últimos 7 dias</option>
+                            <option value="15">Últimos 15 dias</option>
+                        </select>
+                    </label>
+                    <label>
+                        Ação
+                        <select value={filters.action} onChange={event => changeFilters({ ...filters, action: event.target.value })}>
+                            <option value="">Todas as ações</option>
+                            {Object.entries(actionFilters).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+                        </select>
+                    </label>
+                    <label>
+                        Responsável
+                        <select value={filters.actor} onChange={event => changeFilters({ ...filters, actor: event.target.value })}>
+                            <option value="">Todos os responsáveis</option>
+                            {actors.map(actor => <option key={actor.id} value={actor.id}>{actor.name}</option>)}
+                        </select>
+                    </label>
+                    <button className="admin-events-clear-filters" type="button" onClick={() => changeFilters(defaultFilters)} disabled={!hasFilters}>
+                        Limpar filtros
+                    </button>
+                </div>
                 {pagination('top')}
-                {loading && <p role="status">Carregando ações…</p>}
-                {!loading && !error && !page?.entries.length && <p role="status">Nenhuma ação administrativa registrada no último mês.</p>}
-                {error && <><p role="alert">{error}</p><button type="button" className="history-retry" onClick={() => load([...cursors])}>Tentar novamente</button></>}
-                {page && page.entries.length > 0 && <ol id="history-list" className="history-list" aria-busy={loading}>
-                    {page.entries.map(entry => <li key={entry.id}><HistoryEntry entry={entry} /></li>)}
-                </ol>}
+                <div id="history-list">
+                    {loading && <p className="history-state" role="status">Carregando ações…</p>}
+                    {!loading && !error && !page?.entries.length && (
+                        <p className="history-state" role="status">
+                            {hasFilters ? 'Nenhuma ação encontrada com os filtros selecionados.' : 'Nenhuma ação administrativa registrada no último mês.'}
+                        </p>
+                    )}
+                    {error && <><p role="alert">{error}</p><button type="button" className="history-retry" onClick={() => load([...cursors])}>Tentar novamente</button></>}
+                    {!loading && !error && page && page.entries.length > 0 && <ol className="history-list">
+                        {page.entries.map(entry => <li key={entry.id}><HistoryEntry entry={entry} /></li>)}
+                    </ol>}
+                </div>
                 {pagination('bottom')}
             </div>
         </section>

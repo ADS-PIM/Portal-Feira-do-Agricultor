@@ -18,8 +18,14 @@ const resources = {
 
 type Resource = keyof typeof resources
 type Action = 'create' | 'update' | 'delete' | 'restore'
+type HistoryActionFilter = Action | 'read'
+type HistoryFilters = { before?: string; days?: '7' | '15'; action?: HistoryActionFilter; actor?: string }
 type GalleryPhoto = { id: string; imageUrl: string; description: string | null }
 type Snapshot = Record<string, string | number | null | GalleryPhoto[]>
+
+export function isHistoryActionFilter(value: unknown): value is HistoryActionFilter {
+    return value === 'create' || value === 'update' || value === 'delete' || value === 'restore' || value === 'read'
+}
 
 export async function historySnapshot(db: PoolConnection, resource: Resource, id: string, includeGallery = false): Promise<Snapshot | null> {
     const { table, columns } = resources[resource]
@@ -80,7 +86,7 @@ export async function auditedWrite<T>(pool: Pool, resource: Resource, id: string
     }
 }
 
-const pageSize = 25
+const pageSize = 10
 const retentionCutoff = 'DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 1 MONTH)'
 
 export async function deleteExpiredAdminHistory(): Promise<number> {
@@ -98,20 +104,52 @@ export async function deleteExpiredAdminHistory(): Promise<number> {
     return total
 }
 
-export async function listAdminHistory(before?: string) {
-    const visible = `occurredAt >= ${retentionCutoff}${before ? ' AND id < CAST(? AS UNSIGNED)' : ''}`
-    const [rows] = await connection.query<RowDataPacket[]>(`
-        SELECT CAST(id AS CHAR) AS id, CONCAT(LEFT(DATE_FORMAT(occurredAt, '%Y-%m-%dT%H:%i:%s.%f'), 23), 'Z') AS occurredAt,
-            actorId, actorName, resource, targetId, targetLabel, action, beforeValues, afterValues,
-            (SELECT COUNT(*) FROM admin_action_history WHERE ${visible}) AS remainingCount
-        FROM admin_action_history WHERE ${visible}
-        ORDER BY admin_action_history.id DESC LIMIT ?
-    `, before ? [before, before, pageSize] : [pageSize])
+export async function listAdminHistory({ before, days, action, actor }: HistoryFilters = {}) {
+    const conditions = [`occurredAt >= ${retentionCutoff}`]
+    const params: (string | number)[] = []
+    if (days) {
+        conditions.push('occurredAt >= DATE_SUB(UTC_TIMESTAMP(3), INTERVAL ? DAY)')
+        params.push(Number(days))
+    }
+    if (action) {
+        conditions.push('action = ?')
+        params.push(action === 'read' ? 'update' : action)
+        if (action === 'read') conditions.push("resource = 'message'")
+        if (action === 'update') conditions.push("resource <> 'message'")
+    }
+    if (actor) {
+        conditions.push('actorId = ?')
+        params.push(actor)
+    }
+    if (before) {
+        conditions.push('id < CAST(? AS UNSIGNED)')
+        params.push(before)
+    }
+    const visible = conditions.join(' AND ')
+    const [[rows], [actors]] = await Promise.all([
+        connection.query<RowDataPacket[]>(`
+            SELECT CAST(id AS CHAR) AS id, CONCAT(LEFT(DATE_FORMAT(occurredAt, '%Y-%m-%dT%H:%i:%s.%f'), 23), 'Z') AS occurredAt,
+                actorId, actorName, resource, targetId, targetLabel, action, beforeValues, afterValues,
+                (SELECT COUNT(*) FROM admin_action_history WHERE ${visible}) AS remainingCount
+            FROM admin_action_history WHERE ${visible}
+            ORDER BY admin_action_history.id DESC LIMIT ?
+        `, [...params, ...params, pageSize]),
+        // Use the last recorded name for each responsible administrator, across all retained actions.
+        connection.query<(RowDataPacket & { id: string; name: string })[]>(`
+            SELECT history.actorId AS id, history.actorName AS name
+            FROM admin_action_history AS history
+            JOIN (
+                SELECT MAX(id) AS id FROM admin_action_history WHERE occurredAt >= ${retentionCutoff}
+                GROUP BY actorId
+            ) AS latest ON latest.id = history.id
+            ORDER BY name, history.actorId
+        `),
+    ])
     const remainingPages = Math.ceil(Number(rows[0]?.remainingCount ?? 0) / pageSize)
     const entries = rows.map(({ remainingCount, ...row }) => ({
         ...row,
         beforeValues: typeof row.beforeValues === 'string' ? JSON.parse(row.beforeValues) : row.beforeValues,
         afterValues: typeof row.afterValues === 'string' ? JSON.parse(row.afterValues) : row.afterValues,
     }))
-    return { entries, nextCursor: remainingPages > 1 ? rows[pageSize - 1].id : null, remainingPages }
+    return { entries, nextCursor: remainingPages > 1 ? rows[pageSize - 1].id : null, remainingPages, actors }
 }

@@ -6,7 +6,7 @@ import type { AuthRequest } from '../../authMiddleware';
 import { AdminController } from "../controller/admin.controller";
 import { AdminService } from "../service/admin.service";
 import { AdminDAO } from "../dao/admin.dao";
-import { listAdminHistory } from '../dao/adminHistory.dao';
+import { isHistoryActionFilter, listAdminHistory } from '../dao/adminHistory.dao';
 import authToken, { isSuperAdmin } from "../../authMiddleware";
 import { authenticatedRateLimit, loginRateLimit, passwordRateLimit, passwordRecoveryRateLimit, passwordResetRateLimit, registrationRateLimit, sessionRateLimit } from '../rateLimit/middleware';
 import { PasswordResetController } from '../controller/passwordReset.controller';
@@ -22,12 +22,17 @@ const parseProfileImage = express.raw({ type: ['image/jpeg', 'image/png'], limit
 
 adminRoutes.get('/history', authToken, authenticatedRateLimit, async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    const before = req.query.before;
+    const { before, days, action, actor } = req.query;
     if (before !== undefined && (typeof before !== 'string' || !/^[1-9]\d{0,19}$/.test(before) || BigInt(before) > 18446744073709551615n)) {
         return res.status(400).json({ error: 'Página de histórico inválida.' });
     }
+    if ((days !== undefined && days !== '7' && days !== '15')
+        || (action !== undefined && !isHistoryActionFilter(action))
+        || (actor !== undefined && (typeof actor !== 'string' || !actor.trim() || actor.length > 36))) {
+        return res.status(400).json({ error: 'Filtros de histórico inválidos.' });
+    }
     try {
-        return res.json(await listAdminHistory(before));
+        return res.json(await listAdminHistory({ before, days, action, actor }));
     } catch {
         return res.status(503).json({ error: 'Não foi possível carregar o histórico de ações.' });
     }
