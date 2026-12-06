@@ -14,10 +14,10 @@ import './AccountPage.css'
 import ProfilePictureUpload from './ProfilePictureUpload'
 import { getAccountReturnTarget, type AccountReturnTarget } from '../../services/profileNavigation'
 
-function AccountAvatar({ profile }: { profile: AdminProfile }) {
+function AccountAvatar({ url, label }: { url?: string | null; label: string }) {
     const [failed, setFailed] = useState(false)
-    return <div className="account-avatar">{profile.profile_picture && !failed
-        ? <img src={profile.profile_picture} alt={`Foto de ${profile.name}`} onError={() => setFailed(true)} />
+    return <div className="account-avatar">{url && !failed
+        ? <img src={url} alt={label} onError={() => setFailed(true)} />
         : <Icon name="user" />}</div>
 }
 
@@ -27,6 +27,7 @@ function AccountDetails({ initialProfile }: { initialProfile: AdminProfile }) {
     const [editing, setEditing] = useState(false)
     const [saving, setSaving] = useState(false)
     const [uploadingPhoto, setUploadingPhoto] = useState(false)
+    const [photoPreview, setPhotoPreview] = useState<string | null>(null)
     const [loggingOut, setLoggingOut] = useState(false)
     const [accessChanged, setAccessChanged] = useState(false)
     const [showPassword, setShowPassword] = useState(false)
@@ -34,6 +35,7 @@ function AccountDetails({ initialProfile }: { initialProfile: AdminProfile }) {
     const [success, setSuccess] = useState<string | null>(null)
     const isSuper = profile.role === 'SUPER_ADMIN'
     const busy = saving || loggingOut || uploadingPhoto
+    const avatarUrl = photoPreview ?? profile.profile_picture
     const change = <K extends keyof AccountFormValues>(key: K, value: AccountFormValues[K]) => setValues(current => ({ ...current, [key]: value }))
 
     const logout = async () => {
@@ -88,7 +90,7 @@ function AccountDetails({ initialProfile }: { initialProfile: AdminProfile }) {
 
     return <div className="account-layout">
         <aside className="account-card account-summary">
-            <AccountAvatar key={profile.profile_picture} profile={profile} />
+            <AccountAvatar key={avatarUrl} url={avatarUrl} label={photoPreview ? 'Prévia da foto de perfil' : `Foto de ${profile.name}`} />
             <h2>{profile.name}</h2><p>{profile.email}</p>
             <span className="account-role">{isSuper ? 'Administrador principal' : 'Administrador'}</span>
             <span className={`account-status${profile.active ? '' : ' is-inactive'}`}>{profile.active ? 'Conta ativa' : 'Conta inativa'}</span>
@@ -103,7 +105,7 @@ function AccountDetails({ initialProfile }: { initialProfile: AdminProfile }) {
                     <fieldset className="account-fields" disabled={busy}>
                         <label>Nome<input autoFocus required autoComplete="name" value={values.name} onChange={e => change('name', e.target.value)} /></label>
                         <label>E-mail<input type="email" required autoComplete="email" readOnly={!isSuper} aria-describedby={!isSuper ? 'account-email-hint' : undefined} value={values.email} onChange={e => change('email', e.target.value)} />{!isSuper && <small id="account-email-hint">A alteração de e-mail é feita pelo administrador principal.</small>}</label>
-                        <ProfilePictureUpload currentPhoto={profile.profile_picture} disabled={busy} onBusyChange={setUploadingPhoto} onSaved={url => {
+                        <ProfilePictureUpload currentPhoto={profile.profile_picture} disabled={busy} onBusyChange={setUploadingPhoto} onPreviewChange={setPhotoPreview} onSaved={url => {
                             const updated = { ...profile, profile_picture: url }
                             setProfile(updated)
                             setAdminProfile(updated)

@@ -7,14 +7,13 @@
     background: var(--theme-surface, #fff);
     box-shadow: 0 10px 28px rgba(46, 69, 52, 0.05);
     overflow: hidden;
-    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    transition: box-shadow 180ms ease, border-color 180ms ease;
 }
 
 .producer-card:hover,
 .producer-card:focus-within {
     border-color: rgba(10, 145, 52, 0.24);
     box-shadow: 0 18px 36px rgba(46, 69, 52, 0.1);
-    transform: translateY(-3px);
 }
 
 .producer-card-identity {
@@ -94,11 +93,15 @@
     line-height: 1.5;
     text-decoration: none;
     cursor: pointer;
-    transition: background-color 150ms ease;
+    transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 .producer-card-products-toggle:hover {
-    background: var(--brand-green-dark);
+    box-shadow: 0 6px 16px rgb(15 35 24 / 24%);
+}
+
+.producer-card-products-toggle[aria-expanded="true"] {
+    transform: translateY(-2px);
 }
 
 .producer-card-products-toggle:focus-visible {

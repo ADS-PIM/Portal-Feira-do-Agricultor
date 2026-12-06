@@ -348,14 +348,12 @@ const AdminBusinessInfo = () => {
                                     </label>
                                     <button
                                         type="button"
-                                        className={`admin-business-info-toggle ${fieldToggles.whatsapp ? 'is-enabled' : ''}`}
+                                        className="admin-business-info-toggle"
                                         aria-label={fieldToggles.whatsapp ? 'Desativar WhatsApp' : 'Ativar WhatsApp'}
                                         role="switch"
                                         aria-checked={fieldToggles.whatsapp}
                                         onClick={() => handleToggle('whatsapp')}
-                                    >
-                                        <span />
-                                    </button>
+                                    />
                                     <ContactFieldError id="businessInfo-whatsapp-error" className="admin-business-contact-error" message={contactError('whatsappNumber')} />
                                 </div>
 
@@ -379,14 +377,12 @@ const AdminBusinessInfo = () => {
                                     </label>
                                     <button
                                         type="button"
-                                        className={`admin-business-info-toggle ${fieldToggles.instagram ? 'is-enabled' : ''}`}
+                                        className="admin-business-info-toggle"
                                         aria-label={fieldToggles.instagram ? 'Desativar Instagram' : 'Ativar Instagram'}
                                         role="switch"
                                         aria-checked={fieldToggles.instagram}
                                         onClick={() => handleToggle('instagram')}
-                                    >
-                                        <span />
-                                    </button>
+                                    />
                                     <ContactFieldError id="businessInfo-instagram-error" className="admin-business-contact-error" message={contactError('instagramAccount')} />
                                 </div>
 
@@ -410,14 +406,12 @@ const AdminBusinessInfo = () => {
                                     </label>
                                     <button
                                         type="button"
-                                        className={`admin-business-info-toggle ${fieldToggles.email ? 'is-enabled' : ''}`}
+                                        className="admin-business-info-toggle"
                                         aria-label={fieldToggles.email ? 'Desativar e-mail' : 'Ativar e-mail'}
                                         role="switch"
                                         aria-checked={fieldToggles.email}
                                         onClick={() => handleToggle('email')}
-                                    >
-                                        <span />
-                                    </button>
+                                    />
                                     <ContactFieldError id="businessInfo-email-error" className="admin-business-contact-error" message={contactError('businessEmail')} />
                                 </div>
                             </div>
@@ -456,7 +450,10 @@ const AdminBusinessInfo = () => {
                                                                 onChange={(event) => handleDayClosedChange(id, !event.target.checked)}
                                                             />
                                                             <span className="admin-business-hours-switch" aria-hidden="true" />
-                                                            <span>{schedule.closed ? 'Fechado' : 'Aberto'}</span>
+                                                            <span className="admin-business-hours-status">
+                                                                <span aria-hidden={schedule.closed}>Aberto</span>
+                                                                <span aria-hidden={!schedule.closed}>Fechado</span>
+                                                            </span>
                                                         </label>
                                                     </div>
                                                     <label className="admin-business-hours-time">

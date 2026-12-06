@@ -129,6 +129,7 @@ textarea {
     --brand-green-hover: #065d22;
     --brand-green-light: #e9f7ed;
     --brand-green-soft: #f3faf4;
+    --form-focus-shadow: 0 0 0 3px rgb(10 145 52 / 14%);
     --brand-orange: #ff9d2e;
     --brand-orange-dark: #ad5700;
     --brand-pink: #ff315a;
@@ -321,7 +322,6 @@ textarea {
 }
 
 #root :is(
-    .producer-card-products-toggle,
     .contact-submit-button,
     .markup-example,
     .markup-submit
@@ -330,7 +330,6 @@ textarea {
 }
 
 #root :is(
-    .producer-card-products-toggle,
     .contact-submit-button,
     .markup-example,
     .markup-submit
@@ -340,7 +339,6 @@ textarea {
 }
 
 #root :is(
-    .producer-card-products-toggle,
     .contact-submit-button,
     .markup-example,
     .markup-submit

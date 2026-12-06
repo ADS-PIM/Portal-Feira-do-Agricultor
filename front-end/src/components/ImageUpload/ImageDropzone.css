@@ -21,8 +21,9 @@
 }
 
 .image-dropzone:focus-within {
-    outline: 2px solid var(--brand-orange);
-    outline-offset: 3px;
+    border-color: var(--brand-green-dark);
+    box-shadow: var(--form-focus-shadow);
+    outline: 2px solid transparent;
 }
 
 .image-dropzone .image-dropzone-trigger {

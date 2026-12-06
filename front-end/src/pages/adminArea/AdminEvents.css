@@ -777,6 +777,7 @@
     font: inherit;
     font-weight: 400;
     font-size: 11px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .admin-event-form textarea {
@@ -784,11 +785,10 @@
     resize: vertical;
 }
 
-.admin-event-form input:focus,
-.admin-event-form textarea:focus,
-.admin-event-form select:focus {
+.admin-event-editor .admin-event-form :is(input, textarea, select):focus {
     border-color: var(--brand-green-dark);
-    outline: 2px solid rgb(10 145 52 / 12%);
+    box-shadow: var(--form-focus-shadow);
+    outline: 2px solid transparent;
 }
 
 .admin-event-form-grid {

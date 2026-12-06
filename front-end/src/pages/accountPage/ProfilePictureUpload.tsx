@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../services/api'
 import { ApiRequestError } from '../../services/errors'
 import Icon from '../../components/Icon'
@@ -6,30 +6,42 @@ import ImageDropzone from '../../components/ImageUpload/ImageDropzone'
 import ImageCropDialog from '../../components/ImageEditor/ImageCropDialog'
 import type { AdjustedImage } from '../../utils/imageCrop'
 
-export default function ProfilePictureUpload({ disabled, currentPhoto, onBusyChange, onSaved }: {
+export default function ProfilePictureUpload({ disabled, currentPhoto, onBusyChange, onPreviewChange, onSaved }: {
     currentPhoto?: string | null
     disabled: boolean
     onBusyChange: (busy: boolean) => void
+    onPreviewChange: (url: string | null) => void
     onSaved: (url: string | null) => void
 }) {
-    const [prepared, setPrepared] = useState<AdjustedImage | null>(null)
-    const [editingImage, setEditingImage] = useState<{ source: File; previous?: AdjustedImage } | null>(null)
+    const [prepared, setPrepared] = useState<(AdjustedImage<File | string> & { previewUrl: string }) | null>(null)
+    const [editingSource, setEditingSource] = useState<File | string | null>(null)
     const file = prepared?.file ?? null
+    const adjustableSource = prepared?.source ?? currentPhoto
     const [uploading, setUploading] = useState(false)
     const [removing, setRemoving] = useState(false)
     const [error, setError] = useState('')
     const [message, setMessage] = useState('')
     const input = useRef<HTMLInputElement>(null)
+    const previewUrl = prepared?.previewUrl
+
+    useEffect(() => {
+        if (!previewUrl) return
+        onPreviewChange(previewUrl)
+        return () => {
+            onPreviewChange(null)
+            URL.revokeObjectURL(previewUrl)
+        }
+    }, [onPreviewChange, previewUrl])
 
     const choosePhoto = (selected?: File) => {
-        if (!selected || disabled || uploading || removing || editingImage) return
+        if (!selected || disabled || uploading || removing || editingSource) return
         setError('')
         setMessage('')
         if (!['image/jpeg', 'image/png'].includes(selected.type) || selected.size === 0 || selected.size > 4 * 1024 * 1024) {
             setError('Selecione uma imagem JPG ou PNG de até 4 MB.')
             return
         }
-        setEditingImage({ source: selected })
+        setEditingSource(selected)
     }
 
     async function removePhoto() {
@@ -82,11 +94,11 @@ export default function ProfilePictureUpload({ disabled, currentPhoto, onBusyCha
     return <div className="account-full-width account-photo-upload">
         <span className="account-photo-label" id="account-photo-label">Foto de perfil</span>
         <div className={`account-photo-card${file ? ' has-selection' : ''}`} role="group" aria-labelledby="account-photo-label" aria-busy={uploading || removing}>
-            {file && <div className="account-photo-info">
-                <strong title={file.name}>{file.name}</strong>
+            {prepared && <div className="account-photo-info">
+                <strong title={prepared.file.name}>{prepared.file.name}</strong>
             </div>}
             <ImageDropzone title="Arraste sua foto de perfil aqui" hint="JPG ou PNG de até 4 MB"
-                disabled={disabled || uploading || removing || Boolean(editingImage)}
+                disabled={disabled || uploading || removing}
                 onBrowse={() => input.current?.click()} onFiles={files => choosePhoto(files[0])} />
             <input ref={input} hidden aria-label="Selecionar foto de perfil" id="account-photo" type="file" accept="image/jpeg,image/png" disabled={disabled}
                 onChange={event => {
@@ -95,9 +107,9 @@ export default function ProfilePictureUpload({ disabled, currentPhoto, onBusyCha
                 }} />
             {(prepared || currentPhoto) && <div className="account-photo-actions">
                 <div className="account-photo-edit-actions">
-                {prepared && <button type="button" className="account-button is-secondary" disabled={disabled}
+                {adjustableSource && <button type="button" className="account-button is-secondary" disabled={disabled}
                     title="Visualizar e ajustar o enquadramento da foto"
-                    onClick={() => setEditingImage({ source: prepared.source, previous: prepared })}><Icon name="sliders" />Ajustar foto</button>}
+                    onClick={() => setEditingSource(adjustableSource)}><Icon name="sliders" />Ajustar foto</button>}
                 {currentPhoto && <button type="button" className="account-button is-secondary account-photo-remove" disabled={disabled} onClick={() => void removePhoto()}>
                     <Icon name="trash" />{removing ? 'Removendo...' : file ? 'Remover foto atual' : 'Remover foto'}
                 </button>}
@@ -114,8 +126,13 @@ export default function ProfilePictureUpload({ disabled, currentPhoto, onBusyCha
         </div>
         {error && <p className="account-feedback is-error" role="alert">{error}</p>}
         {message && <p className="account-feedback" role="status">{message}</p>}
-        {editingImage && <ImageCropDialog source={editingImage.source} variant="profile" maxBytes={4 * 1024 * 1024}
-            initialAdjustment={editingImage.previous?.adjustment} onCancel={() => setEditingImage(null)}
-            onApply={result => { setPrepared(result); setEditingImage(null); setError(''); setMessage('') }} />}
+        {editingSource && <ImageCropDialog source={editingSource} variant="profile" maxBytes={4 * 1024 * 1024}
+            initialAdjustment={prepared?.source === editingSource ? prepared.adjustment : undefined} onCancel={() => setEditingSource(null)}
+            onApply={result => {
+                setPrepared({ ...result, previewUrl: URL.createObjectURL(result.file) })
+                setEditingSource(null)
+                setError('')
+                setMessage('')
+            }} />}
     </div>
 }

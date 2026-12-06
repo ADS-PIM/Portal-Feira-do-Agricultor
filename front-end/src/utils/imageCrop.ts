@@ -5,8 +5,8 @@ export type ImageAdjustment = {
     aspect: number | null
 }
 
-export type AdjustedImage = {
-    source: File
+export type AdjustedImage<Source extends File | string = File> = {
+    source: Source
     file: File
     adjustment: ImageAdjustment
 }
@@ -29,15 +29,19 @@ export function getImageCrop(width: number, height: number, adjustment: ImageAdj
 
 export async function exportImageCrop(
     image: HTMLImageElement,
-    source: File,
+    source: File | string,
     adjustment: ImageAdjustment,
     maxBytes: number,
     maxDimension: number,
+    remoteName: string,
 ): Promise<File> {
     const crop = getImageCrop(image.naturalWidth, image.naturalHeight, adjustment)
     const canvas = document.createElement('canvas')
     const context = canvas.getContext('2d')
     if (!context) throw new Error('Não foi possível preparar a imagem neste navegador.')
+    const name = typeof source === 'string' ? remoteName : source.name.replace(/\.[^.]+$/, '')
+    const contentType = typeof source !== 'string' && source.type === 'image/jpeg' ? 'image/jpeg' : 'image/png'
+    const extension = contentType === 'image/jpeg' ? 'jpg' : 'png'
     let scale = Math.min(1, maxDimension / Math.max(crop.width, crop.height))
     try {
         for (let attempt = 0; attempt < 5; attempt++) {
@@ -47,11 +51,10 @@ export async function exportImageCrop(
             context.imageSmoothingQuality = 'high'
             context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height)
             const blob = await new Promise<Blob>((resolve, reject) => {
-                canvas.toBlob(result => result ? resolve(result) : reject(new Error('Não foi possível gerar a imagem.')), source.type, 0.94)
+                canvas.toBlob(result => result ? resolve(result) : reject(new Error('Não foi possível gerar a imagem.')), contentType, 0.94)
             })
             if (blob.size > 0 && blob.size <= maxBytes) {
-                const extension = blob.type === 'image/png' ? 'png' : 'jpg'
-                return new File([blob], `${source.name.replace(/\.[^.]+$/, '')}-ajustada.${extension}`, { type: blob.type })
+                return new File([blob], `${name}-ajustada.${extension}`, { type: blob.type })
             }
             scale *= Math.min(0.8, Math.sqrt(maxBytes / blob.size) * 0.95)
         }

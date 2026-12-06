@@ -180,6 +180,14 @@ export function createEventImage(eventId: string, imageURL: string, description:
     })
 }
 
+export function updateEventImage(id: string, imageURL: string): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>(`event/image/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageURL }),
+    })
+}
+
 export function deleteEventImage(id: string): Promise<{ message: string }> {
     return apiFetch<{ message: string }>(`event/image/${encodeURIComponent(id)}`, {
         method: 'DELETE',

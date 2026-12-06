@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Icon from '../../components/Icon'
 import ImageDropzone from '../../components/ImageUpload/ImageDropzone'
-import { createEventImage, deleteEventImage, getEventImages, uploadEventBanner, type AdminEvent, type EventImage } from '../../services/eventService'
-import { getEventImageProps } from '../../services/eventImageUrl'
+import { createEventImage, deleteEventImage, getEventImages, updateEventImage, uploadEventBanner, type AdminEvent, type EventImage } from '../../services/eventService'
+import { getEventImageProps, getEventImageUrl } from '../../services/eventImageUrl'
 import { getUserFacingError } from '../../services/errors'
 import { savePendingEventPhotos, validateEventImage, type PendingEventPhoto } from './eventGallery'
 import { STATE_LABELS } from './eventFormLabels'
@@ -28,8 +28,13 @@ export type EventFormValues = {
 
 export type EventSaveSession = {
     eventId: string | null
-    banner?: { file: File; url: string }
+    banner?: { file: File; url: string; saved?: boolean }
 }
+
+type EditingImage = {
+    source: File | string
+    adjustment?: ImageAdjustment
+} & ({ target: 'banner' } | { target: 'gallery'; photoId: string })
 
 export default function AdminEventForm({ initialValues, eventId, isSaving, error, onClose, onSubmit }: {
     initialValues: EventFormValues
@@ -42,10 +47,8 @@ export default function AdminEventForm({ initialValues, eventId, isSaving, error
     const [values, setValues] = useState(initialValues)
     const [bannerFile, setBannerFile] = useState<File | null>(null)
     const [bannerPreview, setBannerPreview] = useState<string | null>(null)
-    const [preparedBanner, setPreparedBanner] = useState<AdjustedImage | null>(null)
-    const [editingImage, setEditingImage] = useState<{
-        target: 'banner' | 'gallery'; source: File; photoId?: string; adjustment?: ImageAdjustment
-    } | null>(null)
+    const [preparedBanner, setPreparedBanner] = useState<AdjustedImage<File | string> | null>(null)
+    const [editingImage, setEditingImage] = useState<EditingImage | null>(null)
     const [fileError, setFileError] = useState<string | null>(null)
     const [photos, setPhotos] = useState<PendingEventPhoto[]>([])
     const [existingPhotos, setExistingPhotos] = useState<EventImage[]>([])
@@ -97,7 +100,7 @@ export default function AdminEventForm({ initialValues, eventId, isSaving, error
         const controller = new AbortController()
         void getEventImages(eventId, controller.signal).then(images => {
             if (!controller.signal.aborted) setExistingPhotos((images ?? []).filter(image =>
-                image.description.trim().toLocaleLowerCase('pt-BR') !== 'banner do evento'))
+                image.description?.trim().toLocaleLowerCase('pt-BR') !== 'banner do evento'))
         }).catch(requestError => {
             if (!controller.signal.aborted) setGalleryError(getUserFacingError(requestError, 'Não foi possível carregar a galeria.'))
         }).finally(() => {
@@ -155,7 +158,10 @@ export default function AdminEventForm({ initialValues, eventId, isSaving, error
         setValidationError(null)
         setProgress('Salvando evento...')
         await onSubmit({ ...values, title: values.title.trim(), localAddress: values.localAddress.trim() }, bannerFile, session.current, async id => {
-            await savePendingEventPhotos(id, photos, uploadEventBanner, createEventImage, (photo, index) => {
+            if (session.current.banner) session.current.banner.saved = true
+            await savePendingEventPhotos(id, photos, uploadEventBanner, (eventId, url, photo) => photo.replacesPublished
+                ? updateEventImage(photo.id, url)
+                : createEventImage(eventId, url, photo.description.trim()), (photo, index) => {
                 setProgress(`Salvando foto ${index + 1} de ${photos.length}: ${photo.file.name}`)
                 setPhotos(current => [...current])
             })
@@ -163,8 +169,16 @@ export default function AdminEventForm({ initialValues, eventId, isSaving, error
         setProgress('')
     }
     const cover = bannerPreview ?? values.bannerImage
+    const newPhotos = photos.filter(photo => !photo.replacesPublished)
 
-    const applyImage = (result: AdjustedImage) => {
+    const editCover = () => {
+        if (!cover) return
+        const savedUrl = session.current.banner?.saved ? session.current.banner.url : undefined
+        setEditingImage({ target: 'banner', source: savedUrl ?? preparedBanner?.source ?? getEventImageUrl(cover),
+            adjustment: savedUrl ? undefined : preparedBanner?.adjustment })
+    }
+
+    const applyImage = (result: AdjustedImage<File | string>) => {
         if (editingImage?.target === 'banner') {
             revokePreview(bannerPreview)
             setBannerFile(result.file)
@@ -173,14 +187,19 @@ export default function AdminEventForm({ initialValues, eventId, isSaving, error
             // A different File must be uploaded even after a previous save failed.
             session.current.banner = undefined
         } else if (editingImage?.target === 'gallery') {
-            const photo = photos.find(item => item.id === editingImage.photoId)
-            if (photo && !photo.saved) {
-                revokePreview(photo.preview)
-                const preview = makePreview(result.file)
-                setPhotos(current => current.map(item => item.id === photo.id ? {
-                    ...item, file: result.file, source: result.source, adjustment: result.adjustment,
-                    preview, uploadedUrl: undefined,
-                } : item))
+            const { photoId } = editingImage
+            const draft = photos.find(item => item.id === photoId)
+            const published = existingPhotos.find(item => item.id === photoId)
+            if (published || (draft && !draft.saved)) {
+                revokePreview(draft?.preview ?? null)
+                const adjustedPhoto: PendingEventPhoto = {
+                    ...result, id: photoId, preview: makePreview(result.file),
+                    description: draft?.description ?? published?.description ?? '',
+                    replacesPublished: Boolean(published),
+                }
+                setPhotos(current => draft
+                    ? current.map(item => item.id === photoId ? adjustedPhoto : item)
+                    : [...current, adjustedPhoto])
             }
         }
         setEditingImage(null)
@@ -194,6 +213,8 @@ export default function AdminEventForm({ initialValues, eventId, isSaving, error
         setGalleryMessage('')
         try {
             await deleteEventImage(id)
+            revokePreview(photos.find(photo => photo.id === id)?.preview ?? null)
+            setPhotos(current => current.filter(photo => photo.id !== id))
             setExistingPhotos(current => current.filter(photo => photo.id !== id))
             setPhotoToDelete(null)
             setGalleryMessage('Foto excluída da galeria.')
@@ -275,20 +296,18 @@ export default function AdminEventForm({ initialValues, eventId, isSaving, error
                                                 setValues(current => ({ ...current, bannerImage: null }))
                                             }}><Icon name="close" /></button>}
                                         </div>}
+                                        {cover && <div className="admin-event-upload-row">
+                                            <button type="button" className="admin-event-upload-button" onClick={editCover}><Icon name="edit" />Ajustar capa</button>
+                                        </div>}
                                         <ImageDropzone title={cover ? 'Arraste uma nova capa aqui' : 'Arraste a capa do evento aqui'}
                                             hint={`JPG ou PNG · até ${EVENT_IMAGE_MAX_MB} MB`} disabled={isBusy || Boolean(editingImage) || Boolean(photoToDelete)}
                                             onBrowse={() => bannerInput.current?.click()} onFiles={files => chooseBanner(files[0])} />
-                                        {preparedBanner && <div className="admin-event-upload-row">
-                                            <button type="button" className="admin-event-upload-button" onClick={() => setEditingImage({
-                                                target: 'banner', source: preparedBanner.source, adjustment: preparedBanner.adjustment,
-                                            })}><Icon name="edit" />Ajustar capa</button>
-                                        </div>}
                                         <input ref={bannerInput} hidden type="file" accept="image/jpeg,image/png" aria-label="Selecionar imagem de capa" onChange={event => { chooseBanner(event.target.files?.[0]); event.currentTarget.value = '' }} />
                                     </section>
                                     <section className="admin-event-editor-section" aria-labelledby="event-gallery-title">
-                                        <div className="admin-event-gallery-heading"><h3 id="event-gallery-title">Galeria de fotos <span>{existingPhotos.length + photos.length}</span></h3>
+                                        <div className="admin-event-gallery-heading"><h3 id="event-gallery-title">Galeria de fotos <span>{existingPhotos.length + newPhotos.length}</span></h3>
                                         </div>
-                                        <p className="admin-event-help">As novas fotos serão publicadas ao salvar o evento.</p>
+                                        <p className="admin-event-help">Novas fotos e ajustes serão publicados ao salvar o evento.</p>
                                         <ImageDropzone buttonRef={galleryUploadButton} title="Arraste as fotos da galeria aqui"
                                             hint={`JPG ou PNG · até ${EVENT_IMAGE_MAX_MB} MB por imagem · seleção múltipla`} multiple
                                             disabled={isBusy || Boolean(editingImage) || Boolean(photoToDelete)}
@@ -297,18 +316,30 @@ export default function AdminEventForm({ initialValues, eventId, isSaving, error
                                         {galleryLoading && <p className="admin-event-help" role="status">Carregando fotos...</p>}
                                         {galleryMessage && <p className="admin-event-help" role="status">{galleryMessage}</p>}
                                         {galleryError && <div className="admin-event-gallery-error" role="alert"><p>{galleryError}</p><button type="button" className="admin-event-upload-button" onClick={() => { setGalleryError(null); setGalleryLoading(true); setReloadGallery(current => current + 1) }}>Tentar novamente</button></div>}
-                                        {(existingPhotos.length > 0 || photos.length > 0) && <div className="admin-event-gallery-grid">
-                                            {existingPhotos.map((photo, index) => <figure key={photo.id} className="admin-event-photo">
-                                                <img {...getEventImageProps(photo.imageURL, '(max-width: 680px) 45vw, 240px', 320)} loading="lazy" alt={photo.description || 'Foto do evento'} />
-                                                <button type="button" className="admin-event-photo-remove is-delete" title="Excluir foto da galeria"
-                                                    aria-label={`Excluir foto ${index + 1}: ${photo.description || 'Foto do evento'}`}
-                                                    aria-expanded={photoToDelete === photo.id}
-                                                    onClick={() => { setPhotoToDelete(photo.id); setDeleteError(null); setGalleryMessage('') }}>
-                                                    <Icon name="trash" />
-                                                </button>
-                                                <figcaption>{photo.description || 'Foto do evento'}<small>Publicada</small></figcaption>
-                                            </figure>)}
-                                            {photos.map((photo, index) => <figure key={photo.id} className="admin-event-photo">
+                                        {(existingPhotos.length > 0 || newPhotos.length > 0) && <div className="admin-event-gallery-grid">
+                                            {existingPhotos.map((photo, index) => {
+                                                const draft = photos.find(item => item.id === photo.id)
+                                                const description = photo.description || 'Foto do evento'
+                                                return <figure key={photo.id} className="admin-event-photo">
+                                                    <img {...getEventImageProps(draft?.preview ?? photo.imageURL, '(max-width: 680px) 45vw, 240px', 320)} loading="lazy" alt={description} />
+                                                    <button type="button" className="admin-event-photo-remove is-delete" title="Excluir foto da galeria"
+                                                        aria-label={`Excluir foto ${index + 1}: ${description}`}
+                                                        aria-expanded={photoToDelete === photo.id}
+                                                        onClick={() => { setPhotoToDelete(photo.id); setDeleteError(null); setGalleryMessage('') }}>
+                                                        <Icon name="trash" />
+                                                    </button>
+                                                    <figcaption>
+                                                        <button type="button" className="admin-event-upload-button admin-event-photo-adjust"
+                                                            aria-label={`Ajustar foto ${index + 1}: ${description}`} onClick={() => setEditingImage({
+                                                                target: 'gallery', photoId: photo.id,
+                                                                source: draft?.saved ? draft.file : (draft?.source ?? getEventImageUrl(photo.imageURL)),
+                                                                adjustment: draft?.saved ? undefined : draft?.adjustment,
+                                                            })}><Icon name="edit" />Prévia e ajuste</button>
+                                                        {description}<small>{draft && !draft.saved ? 'Ajuste aguardando salvar' : 'Publicada'}</small>
+                                                    </figcaption>
+                                                </figure>
+                                            })}
+                                            {newPhotos.map((photo, index) => <figure key={photo.id} className="admin-event-photo">
                                                 <img src={photo.preview} alt={photo.description || `Nova foto ${index + 1}`} />
                                                 {!photo.saved && <button type="button" className="admin-event-photo-remove" aria-label={`Remover foto ${index + 1}: ${photo.file.name}`} title="Remover foto selecionada" onClick={() => { revokePreview(photo.preview); setPhotos(current => current.filter(item => item.id !== photo.id)) }}><Icon name="close" /></button>}
                                                 <figcaption>

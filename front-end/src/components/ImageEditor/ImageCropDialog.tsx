@@ -3,17 +3,17 @@ import { createPortal } from 'react-dom'
 import { clampPosition, exportImageCrop, getImageCrop, type AdjustedImage, type ImageAdjustment } from '../../utils/imageCrop'
 import './ImageCropDialog.css'
 
-type Props = {
-    source: File
+type Props<Source extends File | string> = {
+    source: Source
     variant: 'profile' | 'banner' | 'gallery'
     initialAdjustment?: ImageAdjustment
     maxBytes: number
-    onApply: (result: AdjustedImage) => void
+    onApply: (result: AdjustedImage<Source>) => void
     onCancel: () => void
 }
 
-export default function ImageCropDialog({ source, variant, initialAdjustment, maxBytes, onApply, onCancel }: Props) {
-    const defaultAspect = variant === 'profile' ? 1 : variant === 'banner' ? 16 / 9 : null
+export default function ImageCropDialog<Source extends File | string>({ source, variant, initialAdjustment, maxBytes, onApply, onCancel }: Props<Source>) {
+    const defaultAspect = variant === 'profile' ? 1 : variant === 'banner' && typeof source !== 'string' ? 16 / 9 : null
     const [adjustment, setAdjustment] = useState<ImageAdjustment>(initialAdjustment ?? { zoom: 1, x: 0.5, y: 0.5, aspect: defaultAspect })
     const [loaded, setLoaded] = useState<{ image: HTMLImageElement; url: string } | null>(null)
     const [error, setError] = useState('')
@@ -42,21 +42,25 @@ export default function ImageCropDialog({ source, variant, initialAdjustment, ma
     }, [])
 
     useEffect(() => {
-        const url = URL.createObjectURL(source)
+        const url = typeof source === 'string' ? source : URL.createObjectURL(source)
         const image = new Image()
+        if (typeof source === 'string') image.crossOrigin = 'anonymous'
         let cancelled = false
         image.onload = () => {
             if (!cancelled) setLoaded({ image, url })
         }
         image.onerror = () => {
-            if (!cancelled) setError('Não foi possível abrir esta imagem. Selecione outro arquivo JPG ou PNG.')
+            if (!cancelled) setError(typeof source === 'string'
+                ? 'Não foi possível abrir a foto salva. Tente novamente ou selecione o arquivo original.'
+                : 'Não foi possível abrir esta imagem. Selecione outro arquivo JPG ou PNG.')
         }
         image.src = url
         return () => {
             cancelled = true
             image.onload = null
             image.onerror = null
-            URL.revokeObjectURL(url)
+            image.removeAttribute('src')
+            if (typeof source !== 'string') URL.revokeObjectURL(url)
         }
     }, [source])
 
@@ -109,7 +113,8 @@ export default function ImageCropDialog({ source, variant, initialAdjustment, ma
         setExporting(true)
         setError('')
         try {
-            const file = await exportImageCrop(loaded.image, source, adjustment, maxBytes, variant === 'profile' ? 512 : 4096)
+            const name = variant === 'profile' ? 'foto-de-perfil' : variant === 'banner' ? 'capa-do-evento' : 'foto-do-evento'
+            const file = await exportImageCrop(loaded.image, source, adjustment, maxBytes, variant === 'profile' ? 512 : 4096, name)
             if (active.current) onApply({ source, file, adjustment })
         } catch (failure) {
             if (active.current) setError(failure instanceof Error ? failure.message : 'Não foi possível ajustar a imagem. Tente novamente.')
@@ -129,7 +134,7 @@ export default function ImageCropDialog({ source, variant, initialAdjustment, ma
         <div className="image-crop-body">
             <div ref={stage} className="image-crop-stage">
                 {!loaded && !error && <p role="status">Carregando imagem...</p>}
-                {loaded && <div className={`image-crop-viewport${variant === 'profile' ? ' is-circle' : ''}`}
+                {loaded && <div className={`image-crop-viewport${variant === 'profile' && aspect === 1 ? ' is-circle' : ''}`}
                     style={{ aspectRatio: aspect, width: `min(100%, ${Math.min(340, 280 * aspect)}px, calc(var(--image-crop-height) * ${aspect}))` }}
                     role="img" aria-label="Prévia do enquadramento" onPointerDown={event => {
                         if (exporting || !event.isPrimary || event.button !== 0) return
@@ -139,7 +144,7 @@ export default function ImageCropDialog({ source, variant, initialAdjustment, ma
                         if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
                         drag.current = null
                     }} onPointerCancel={() => { drag.current = null }} onLostPointerCapture={() => { drag.current = null }}>
-                    <img src={loaded.url} alt="" draggable={false} style={{
+                    <img crossOrigin={typeof source === 'string' ? 'anonymous' : undefined} src={loaded.url} alt="" draggable={false} style={{
                         width: `${width / crop.width * 100}%`, height: `${height / crop.height * 100}%`,
                         left: `${-crop.x / crop.width * 100}%`, top: `${-crop.y / crop.height * 100}%`,
                     }} />
@@ -148,9 +153,9 @@ export default function ImageCropDialog({ source, variant, initialAdjustment, ma
             </div>
             <fieldset className="image-crop-controls" disabled={!loaded || exporting}>
                 <legend className="image-crop-sr-only">Controles de enquadramento</legend>
-                {variant !== 'profile' && <label className="image-crop-format">Formato<select value={adjustment.aspect ?? 'original'} onChange={event => {
+                <label className="image-crop-format">Formato<select value={adjustment.aspect ?? 'original'} onChange={event => {
                     setAdjustment({ zoom: 1, x: 0.5, y: 0.5, aspect: event.target.value === 'original' ? null : Number(event.target.value) })
-                }}><option value={16 / 9}>Horizontal (16:9)</option><option value={1}>Quadrado (1:1)</option><option value="original">Proporção original</option></select></label>}
+                }}><option value={16 / 9}>Horizontal (16:9)</option><option value={1}>Quadrado (1:1)</option><option value="original">Proporção original</option></select></label>
                 <label htmlFor={`${titleId}-zoom`}><span>Zoom <output htmlFor={`${titleId}-zoom`}>{Math.round(adjustment.zoom * 100)}%</output></span>
                     <input id={`${titleId}-zoom`} type="range" min="1" max="3" step="0.01" value={adjustment.zoom} onChange={event => setAdjustment(current => ({ ...current, zoom: Number(event.target.value) }))} /></label>
                 <div className="image-crop-position">

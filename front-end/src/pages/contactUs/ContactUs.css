@@ -95,7 +95,7 @@
 .contact-field select:focus,
 .contact-field textarea:focus {
     border-color: var(--brand-green-dark);
-    box-shadow: 0 0 0 3px rgb(10 145 52 / 14%);
+    box-shadow: var(--form-focus-shadow);
     outline: none;
 }
 
