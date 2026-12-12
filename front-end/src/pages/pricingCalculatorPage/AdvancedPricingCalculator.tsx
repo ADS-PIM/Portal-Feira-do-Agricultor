@@ -89,7 +89,7 @@ function RemoveRow({ label, onClick, disabled }: { label: string; onClick: () =>
   return <button className="advanced-remove" type="button" aria-label={label} disabled={disabled} onClick={onClick}><Icon name="trash" /></button>
 }
 
-export default function AdvancedPricingCalculator() {
+export default function AdvancedPricingCalculator({ onSwitchToBasic }: { onSwitchToBasic: () => void }) {
   const [values, setValues] = useState<AdvancedFormValues>(emptyAdvancedForm)
   const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({})
   const [isExample, setIsExample] = useState(false)
@@ -433,6 +433,9 @@ export default function AdvancedPricingCalculator() {
           <BreakEvenExplanation result={result} fixedExpensesLabel="Gastos fixos por mês, com depreciação" />
         </div>
       </div>
+      <button className="markup-method-switch" type="button" onClick={onSwitchToBasic}>
+        <Icon name="calculator" /> Calculadora básica
+      </button>
       <p className="markup-disclaimer">Simulação por unidade. Os cálculos mantêm a precisão até a exibição dos valores; ajuste custos, rendimentos e percentuais à realidade do seu negócio.</p>
     </div>
   )

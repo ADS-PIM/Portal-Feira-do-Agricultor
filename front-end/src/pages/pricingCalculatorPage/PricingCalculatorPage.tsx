@@ -162,6 +162,10 @@ export default function PricingCalculatorPage() {
 
   function selectMethod(method: CalculatorMethod) {
     setActiveMethod(method)
+    if (window.matchMedia('(max-width: 600px)').matches) {
+      requestAnimationFrame(() => document.getElementById(`markup-panel-${method}`)?.focus())
+      return
+    }
     tabRefs.current[method]?.focus()
   }
 
@@ -430,6 +434,9 @@ export default function PricingCalculatorPage() {
                 <BreakEvenExplanation result={result} />
               </div>
             </div>
+            <button className="markup-method-switch" type="button" onClick={() => selectMethod('advanced')}>
+              <Icon name="sliders" /> Calculadora avançada
+            </button>
             <p className="markup-disclaimer">Simulação ilustrativa por unidade. Ajuste os valores à realidade do seu negócio.</p>
           </div>
 
@@ -441,7 +448,7 @@ export default function PricingCalculatorPage() {
             hidden={activeMethod !== 'advanced'}
             tabIndex={0}
           >
-            <AdvancedPricingCalculator />
+            <AdvancedPricingCalculator onSwitchToBasic={() => selectMethod('main')} />
           </div>
         </div>
       </main>

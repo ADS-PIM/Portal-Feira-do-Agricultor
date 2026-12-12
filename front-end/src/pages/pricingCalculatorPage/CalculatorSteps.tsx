@@ -15,6 +15,7 @@ export function CalculatorSteps({ steps, current, incompleteSteps, errorSteps = 
         {[...steps, 'Resultado'].map((step, index) => <li className={[
           index <= progressCurrent ? 'is-complete' : '',
           errorSteps.includes(index) ? 'has-error' : '',
+          errorSteps.includes(index) && index > progressCurrent ? 'is-future' : '',
         ].filter(Boolean).join(' ')} key={step} />)}
       </ol>
       <p className="markup-step-status" role="status">Etapa {current + 1} de {steps.length}: <strong>{steps[current]}</strong></p>
