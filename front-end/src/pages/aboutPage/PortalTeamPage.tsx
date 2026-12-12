@@ -9,7 +9,7 @@ const PortalTeamPage = () => (
     <>
         <Header initialActiveLink="/sobre" />
         <main className="about-page about-team-page" aria-labelledby="portal-team-title">
-            <div className="about-shell">
+            <div className="about-shell about-team-body">
                 <a href="/sobre" className="about-text-link"><Icon name="arrowLeft" /> Voltar para Sobre nós</a>
                 <header className="about-team-intro">
                     <h1 id="portal-team-title">Quem fez o portal</h1>
