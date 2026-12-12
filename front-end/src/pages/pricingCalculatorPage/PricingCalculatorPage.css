@@ -34,6 +34,7 @@
 .markup-panel-heading h2 { color: var(--theme-accent, var(--calculator-green)); font-size: 24px; line-height: 1.3; letter-spacing: -0.025em; }
 .markup-page button { font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .markup-calculator-tabs { display: flex; gap: 12px; margin-bottom: 28px; border-bottom: 1px solid var(--calculator-border); }
+.markup-method-switch { display: none; }
 .markup-page .markup-calculator-tab { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; margin-bottom: -1px; padding: 14px 20px; border: 0; border-bottom: 3px solid transparent; border-radius: 10px 10px 0 0; background: transparent; color: var(--calculator-muted); font-size: 16px; transition: background-color 150ms ease, color 150ms ease; }
 .markup-calculator-tab > svg { flex-shrink: 0; font-size: 18px; }
 .markup-calculator-tab[aria-selected="false"]:hover {
@@ -304,7 +305,7 @@
 .markup-page button:focus-visible,
 .markup-page a:focus-visible { outline: 3px solid var(--theme-warning-border, #ff9d2e); outline-offset: 4px; }
 
-.markup-steps { min-width: 0; }
+.markup-steps { min-width: 0; margin-bottom: 14px; }
 .markup-step-progress { display: none; }
 .markup-step-status-mobile { display: none; }
 .markup-step-status { margin-bottom: 14px; color: var(--calculator-muted); font-size: 13px; }
@@ -348,6 +349,27 @@
 }
 
 @media (max-width: 600px) {
+    .markup-calculator-tabs { display: none; }
+    .markup-page .markup-method-switch {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 48px;
+        margin-top: 20px;
+        padding: 12px 16px;
+        border: 1px solid var(--calculator-green);
+        border-radius: 12px;
+        background: var(--calculator-green);
+        color: #fff;
+        font-size: 16px;
+        gap: 10px;
+    }
+    .markup-page .markup-method-switch > svg {
+        flex-shrink: 0;
+        font-size: 18px;
+    }
+    .markup-disclaimer { margin-top: 14px; }
     .markup-time-fields { grid-template-columns: minmax(0, 1fr); }
     .markup-guide-steps { grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .markup-field:has(> .markup-unit-select, > .markup-input-wrap > input[name="producedQuantity"]) > .markup-field-heading {
@@ -360,6 +382,7 @@
     .markup-step-progress li { flex: 1; height: 14px; border-radius: 999px; background: var(--calculator-border); }
     .markup-step-progress li.is-complete { background: var(--calculator-green); }
     .markup-step-progress li.has-error { background: var(--theme-danger-text, #a73324); }
+    .markup-step-progress li.has-error.is-future { background: var(--theme-danger-surface, #f9d3cb); }
     .markup-step-status:not(.markup-step-status-mobile) { display: none; }
     .markup-step-status-mobile { display: block; }
     .markup-step-status { margin-bottom: 0; }
@@ -403,7 +426,7 @@
     .markup-form-panel, .markup-result-card, .markup-breakdown { padding: 22px 18px; border-radius: 15px; }
     .markup-panel-heading h2 { font-size: 22px; }
     .markup-example { padding-inline: 11px; }
-    .markup-field-group legend { gap: 8px; font-size: 14px; }
+    .markup-field-group legend { gap: 8px; font-size: 16px; }
     .markup-fixed-percentage, .markup-total { gap: 10px; }
     .markup-price { font-size: clamp(34px, 11vw, 48px); }
     .markup-breakdown h3 { font-size: 19px; }
