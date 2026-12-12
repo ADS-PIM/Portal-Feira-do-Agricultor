@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import Icon from '../../components/Icon'
 import { calculateIngredient, ingredientMeasurementUnit, PRICING_UNITS, type PricingUnit, type PurchaseUnit } from '../../utils/advancedPricingCalculator'
 import { parsePricingNumber } from '../../utils/pricingCalculator'
-import { emptyAdvancedForm, evaluateAdvancedForm, exampleAdvancedForm, newEquipment, newExpense, newIngredient,
+import { emptyAdvancedForm, evaluateAdvancedForm, newEquipment, newExpense, newIngredient,
   type AdvancedFormValues, type EquipmentDraft, type ExpenseDraft, type IngredientDraft } from './advancedPricingForm'
 import './AdvancedPricingCalculator.css'
 import PercentageField from './PercentageField'
@@ -94,6 +94,7 @@ export default function AdvancedPricingCalculator() {
   const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({})
   const [isExample, setIsExample] = useState(false)
   const [step, setStep] = useState(0)
+  const [showMobileResult, setShowMobileResult] = useState(false)
   const [attemptedSteps, setAttemptedSteps] = useState<number[]>([])
   const formRef = useRef<HTMLFormElement>(null)
   const validation = evaluateAdvancedForm(values)
@@ -101,6 +102,9 @@ export default function AdvancedPricingCalculator() {
   const result = validation.result
   const error = (name: string) => touchedFields[name] || attemptedSteps.includes(stepForField(name)) ? validation.errors[name] : undefined
   const currentErrors = Object.keys(validation.errors).filter(name => stepForField(name) === step)
+  const errorSteps = [...new Set(Object.keys(validation.errors)
+    .filter(name => touchedFields[name] || attemptedSteps.includes(stepForField(name)))
+    .map(stepForField))]
 
   function touchField(event: FormEvent<HTMLFormElement>) {
     const control = event.target
@@ -144,32 +148,37 @@ export default function AdvancedPricingCalculator() {
   function updateEquipment(id: string, patch: Partial<EquipmentDraft>) {
     update('equipment', values.equipment.map(row => row.id === id ? { ...row, ...patch } : row))
   }
-  function useExample() {
-    const example = exampleAdvancedForm()
-    setValues(example)
-    setTouchedFields({})
-    setIsExample(true)
-    setStep(0)
-    setAttemptedSteps([])
-  }
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (step < steps.length - 1) {
       goToStep(step + 1)
       return
     }
+    openResult()
+  }
+
+  function openResult() {
     if (!validation.result) {
       const name = Object.keys(validation.errors).sort((a, b) => stepForField(a) - stepForField(b))[0]
       const invalidStep = stepForField(name)
       setAttemptedSteps(previous => [...new Set([...previous, invalidStep])])
       showStep(invalidStep, name === 'calculation' ? undefined : name)
+      return
     }
+    setShowMobileResult(true)
   }
+
+  function backToCalculation() {
+    setShowMobileResult(false)
+    showStep(steps.length - 1)
+  }
+
   function clear() {
     setValues(emptyAdvancedForm())
     setTouchedFields({})
     setIsExample(false)
     setStep(0)
+    setShowMobileResult(false)
     setAttemptedSteps([])
     requestAnimationFrame(() => (formRef.current?.elements.namedItem('productName') as HTMLInputElement)?.focus())
   }
@@ -187,17 +196,14 @@ export default function AdvancedPricingCalculator() {
 
   return (
     <div className="advanced-calculator">
-      <div className="markup-layout">
-        <section className="markup-form-panel" aria-labelledby="advanced-form-title">
-          <div className="markup-panel-heading">
-            <h2 id="advanced-form-title">Vamos detalhar seus custos?</h2>
-            <button className="markup-example" type="button" onClick={useExample}>Usar exemplo</button>
-          </div>
+      <div className={`markup-layout${showMobileResult ? ' is-mobile-result-active' : ''}`}>
+        <section className="markup-form-panel" aria-label="Calculadora avançada">
           <p className="markup-help-intro">
-            Preencha por etapas. <strong>Toque em ? para ver explicações e exemplos.</strong>
+            <strong>Toque em ? para ver explicações e exemplos.</strong>
           </p>
+          <CalculatorSteps steps={steps} current={step} incompleteSteps={incompleteSteps} errorSteps={errorSteps}
+            resultStep={showMobileResult} onSelect={goToStep} />
           <form ref={formRef} className="markup-form" onSubmit={handleSubmit} onChangeCapture={touchField} onBlurCapture={touchField} noValidate autoComplete="off">
-            <CalculatorSteps steps={steps} current={step} incompleteSteps={incompleteSteps} onSelect={goToStep} />
             <fieldset className="markup-field-group" data-step="0" hidden={step !== 0}>
               <legend tabIndex={-1}><Icon name="box" /> 1. Seu produto e a produção</legend>
               <div className="advanced-field-grid">
@@ -361,12 +367,16 @@ export default function AdvancedPricingCalculator() {
             </fieldset>
             {((attemptedSteps.includes(step) && currentErrors.length > 0) || validation.errors.calculation)
               && <p className="markup-error" role="alert">{validation.errors.calculation || calculatorErrors.reviewStep}</p>}
-            <CalculatorStepActions current={step} count={steps.length} onBack={() => goToStep(step - 1)} onClear={clear} />
+            <CalculatorStepActions current={step} count={steps.length} onBack={() => goToStep(step - 1)}
+              onClear={clear} onShowResult={openResult} />
           </form>
         </section>
 
         <aside className="markup-result-panel" aria-labelledby="advanced-result-title">
           <div className="markup-result-card">
+            <button className="markup-step-back markup-mobile-result-back" type="button" onClick={backToCalculation}>
+              <Icon name="arrowLeft" /> Voltar ao cálculo
+            </button>
             <div className="markup-result-heading"><span className="markup-step">SEU RESULTADO</span>{isExample && <span className="markup-example-badge">Exemplo preenchido</span>}</div>
             <h2 id="advanced-result-title">Preço de venda por unidade</h2>
             <div className="markup-price-area" role="status" aria-live="polite" aria-atomic="true">

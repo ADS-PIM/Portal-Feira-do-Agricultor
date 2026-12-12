@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import Header from '../../components/Header/Header'
 import Footer from '../../components/Footer/Footer'
 import Icon, { type IconName } from '../../components/Icon'
-import { calculateMarkup, parsePricingNumber, parseProductionHours, type MarkupInput, type ProductionTimeUnit } from '../../utils/pricingCalculator'
+import { calculateMarkup, parsePricingNumber, parseProductionHours, type MarkupInput } from '../../utils/pricingCalculator'
 import AdvancedPricingCalculator from './AdvancedPricingCalculator'
 import PricingBreakEven, { BreakEvenExplanation } from './PricingBreakEven'
 import { CalculatorDetails, ProductionSummary } from './CalculatorDetails'
@@ -11,10 +11,10 @@ import CalculatorFieldHelp, { type CalculatorHelp } from './CalculatorFieldHelp'
 import { CalculatorSteps, CalculatorStepActions } from './CalculatorSteps'
 import ProductionTimeUnitField from './ProductionTimeUnitField'
 import { calculatorErrors, getCalculatorNumberError } from './calculatorValidation'
+import { exampleValues, type FormValues } from './pricingCalculatorExample'
 import './PricingCalculatorPage.css'
 
 type Field = keyof MarkupInput
-type FormValues = Record<Field, string> & { timeUnit: ProductionTimeUnit }
 type FieldDefinition = { name: Field; label: string; unit: string; hint: string; placeholder: string }
 
 const calculatorMethods = [
@@ -26,10 +26,6 @@ type CalculatorMethod = typeof calculatorMethods[number]['id']
 const initialValues: FormValues = {
   materialCost: '', productionHours: '', hourlyRate: '', monthlyFixedExpenses: '',
   monthlyRevenue: '', variableExpenses: '0', profit: '0', timeUnit: 'hour',
-}
-const exampleValues: FormValues = {
-  materialCost: '30,00', productionHours: '2', hourlyRate: '20,00', monthlyFixedExpenses: '1.000,00',
-  monthlyRevenue: '10.000,00', variableExpenses: '5', profit: '30', timeUnit: 'hour',
 }
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 })
@@ -118,6 +114,7 @@ export default function PricingCalculatorPage() {
   const [values, setValues] = useState<FormValues>(initialValues)
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({})
   const [step, setStep] = useState(0)
+  const [showMobileResult, setShowMobileResult] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
   const incompleteSteps = fieldGroups.flatMap((group, index) => group.fields.some(({ name }) => !values[name].trim()) ? [index] : [])
   const numbers = {
@@ -152,6 +149,8 @@ export default function PricingCalculatorPage() {
   const result = !hasFieldErrors ? calculated : null
   const calculationError = !hasFieldErrors && !invalidTotal && !calculated
     ? calculatorErrors.calculation : ''
+  const errorSteps = fieldGroups.flatMap((group, index) => group.fields.some(({ name }) => touched[name] && Boolean(errors[name]))
+    || (index === fieldGroups.length - 1 && (invalidTotal || Boolean(calculationError))) ? [index] : [])
   const isExample = result !== null && values.timeUnit === exampleValues.timeUnit && fields.every(({ name }) => values[name] === exampleValues[name])
   const breakdown = result ? [
     { label: 'Materiais', detail: 'Por unidade', amount: result.materialCost, className: 'materials' },
@@ -204,23 +203,29 @@ export default function PricingCalculatorPage() {
       goToStep(step + 1)
       return
     }
+    openResult()
+  }
+
+  function openResult() {
     const firstInvalid = fields.find(({ name }) => errors[name])?.name
       ?? (invalidTotal ? 'profit' : calculationError ? 'materialCost' : null)
     if (firstInvalid) {
       setTouched(previous => ({ ...previous, [firstInvalid]: true }))
       showStep(stepForField(firstInvalid), firstInvalid)
+      return
     }
+    setShowMobileResult(true)
   }
 
-  function useExample() {
-    setValues(exampleValues)
-    setTouched({})
-    setStep(0)
+  function backToCalculation() {
+    setShowMobileResult(false)
+    showStep(steps.length - 1)
   }
 
   function clearFields() {
     setValues(initialValues)
     setTouched({})
+    setShowMobileResult(false)
     showStep(0, 'materialCost')
   }
 
@@ -266,18 +271,14 @@ export default function PricingCalculatorPage() {
             hidden={activeMethod !== 'main'}
             tabIndex={0}
           >
-            <div className="markup-layout">
-              <section className="markup-form-panel" aria-labelledby="markup-form-title">
-                <div className="markup-panel-heading">
-                  <h2 id="markup-form-title">Vamos calcular?</h2>
-                  <button className="markup-example" type="button" onClick={useExample}>Usar exemplo</button>
-                </div>
-
+            <div className={`markup-layout${showMobileResult ? ' is-mobile-result-active' : ''}`}>
+              <section className="markup-form-panel" aria-label="Calculadora simples">
                 <p className="markup-help-intro">
-                  Preencha por etapas. <strong>Toque em ? para ver explicações e exemplos.</strong>
+                  <strong>Toque em ? para ver explicações e exemplos.</strong>
                 </p>
+                <CalculatorSteps steps={steps} current={step} incompleteSteps={incompleteSteps} errorSteps={errorSteps}
+                  resultStep={showMobileResult} onSelect={goToStep} label="Etapas da calculadora simples" />
                 <form ref={formRef} className="markup-form" onSubmit={handleSubmit} autoComplete="off" noValidate>
-                  <CalculatorSteps steps={steps} current={step} incompleteSteps={incompleteSteps} onSelect={goToStep} label="Etapas da calculadora simples" />
                   {fieldGroups.map((group, index) => (
                     <fieldset className="markup-field-group" key={group.title} data-step={index} hidden={step !== index}>
                       <legend tabIndex={-1}><Icon name={group.icon} /> {index + 1}. {group.title}</legend>
@@ -352,12 +353,16 @@ export default function PricingCalculatorPage() {
                     ) : <p className="markup-hint">A soma deve ficar abaixo de 100%.</p>}
                     {calculationError && <p className="markup-error" role="alert">{calculationError}</p>}
                   </div>
-                  <CalculatorStepActions current={step} count={steps.length} onBack={() => goToStep(step - 1)} onClear={clearFields} />
+                  <CalculatorStepActions current={step} count={steps.length} onBack={() => goToStep(step - 1)}
+                    onClear={clearFields} onShowResult={openResult} />
                 </form>
               </section>
 
               <aside className="markup-result-panel" aria-labelledby="markup-result-title">
                 <div className="markup-result-card">
+                  <button className="markup-step-back markup-mobile-result-back" type="button" onClick={backToCalculation}>
+                    <Icon name="arrowLeft" /> Voltar ao cálculo
+                  </button>
                   <div className="markup-result-heading">
                     <span className="markup-step">SEU RESULTADO</span>
                     {isExample && <span className="markup-example-badge">Exemplo preenchido</span>}

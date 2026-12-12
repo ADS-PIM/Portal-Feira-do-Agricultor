@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from 'react'
 import { calculateAdvancedPricing, calculateIngredient, ingredientMeasurementUnit, PRICING_UNITS, type AdvancedPricingInput, type PricingUnit, type PurchaseUnit } from '../../utils/advancedPricingCalculator'
 import { parsePricingNumber, type ProductionTimeUnit } from '../../utils/pricingCalculator'
 import { calculatorErrors, getCalculatorNumberError } from './calculatorValidation'
@@ -48,6 +49,22 @@ export function exampleAdvancedForm(): AdvancedFormValues {
     equipment: [{ ...newEquipment(), name: 'Equipamento de produção', value: '1.200,00', lifeMonths: '60' }],
     variableExpenses: [{ ...newExpense(), name: 'Taxa da maquininha', value: '3' }, { ...newExpense(), name: 'Comissão de venda', value: '2' }],
   }
+}
+
+export function applyAdvancedPricingExample({
+  setValues, setTouchedFields, setIsExample, setStep, setAttemptedSteps,
+}: {
+  setValues: Dispatch<SetStateAction<AdvancedFormValues>>
+  setTouchedFields: Dispatch<SetStateAction<Record<string, boolean>>>
+  setIsExample: Dispatch<SetStateAction<boolean>>
+  setStep: Dispatch<SetStateAction<number>>
+  setAttemptedSteps: Dispatch<SetStateAction<number[]>>
+}) {
+  setValues(exampleAdvancedForm())
+  setTouchedFields({})
+  setIsExample(true)
+  setStep(0)
+  setAttemptedSteps([])
 }
 
 export function evaluateAdvancedForm(values: AdvancedFormValues) {
