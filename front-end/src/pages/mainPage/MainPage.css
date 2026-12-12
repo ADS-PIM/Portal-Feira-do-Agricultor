@@ -103,6 +103,7 @@
     justify-content: flex-start;
     min-height: 230px;
     padding: 16px;
+    overflow: hidden;
     background: linear-gradient(135deg, var(--theme-surface-muted, #dfeae0) 0%, var(--theme-surface-muted, #edf4ee) 100%);
 }
 

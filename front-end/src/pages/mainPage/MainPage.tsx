@@ -43,7 +43,11 @@ const MainPage = () => {
                                             className="home-producer-photo"
                                             src={producer.image}
                                             alt={producer.name}
-                                            style={{ objectPosition: producer.imagePosition }}
+                                            style={{
+                                                objectPosition: producer.imagePosition,
+                                                scale: producer.imageCrop?.scale,
+                                                transformOrigin: producer.imageCrop?.origin,
+                                            }}
                                             loading="lazy"
                                             decoding="async"
                                         />

@@ -23,6 +23,7 @@
     justify-content: flex-start;
     min-height: 220px;
     padding: 16px;
+    overflow: hidden;
     background: var(--theme-surface-muted, #dfe7df);
 }
 

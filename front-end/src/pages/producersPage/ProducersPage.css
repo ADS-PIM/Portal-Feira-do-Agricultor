@@ -246,3 +246,10 @@
         padding-right: 18px;
     }
 }
+
+@media (max-width: 480px) {
+    .producers-search-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

@@ -4,6 +4,9 @@ import marinalvaPhoto from '../../assets/producers/marinalva.jpeg'
 import nubiaPhoto from '../../assets/producers/nubia-moreira-maia.jpeg'
 import ocimarPhoto from '../../assets/producers/ocimar.jpeg'
 import franciscaDianaPhoto from '../../assets/producers/francisca-diana-alves-de-almeida.jpeg'
+import mariaPhoto from '../../assets/producers/maria-soares-de-oliveira.jpeg'
+import joycePhoto from '../../assets/producers/joyce-gomes.jpeg'
+import gardeniaPhoto from '../../assets/producers/gardenia.jpeg'
 
 const productGroups = [
   { id: 'vegetables', label: 'Verduras e temperos', color: 'green' },
@@ -42,6 +45,7 @@ export type Producer = {
   highlights: string[]
   image: string | null
   imagePosition?: string
+  imageCrop?: { scale: number; origin: string }
 }
 
 export const producers: Producer[] = [
@@ -179,6 +183,77 @@ export const producers: Producer[] = [
     highlights: ['Comunidade São Gerardo', 'Frutas', 'Cheiro verde e jerimum'],
     image: ocimarPhoto,
     imagePosition: '50% 55%',
+  },
+  {
+    slug: 'maria-soares-de-oliveira',
+    name: 'Maria Soares de Oliveira',
+    location: 'Barra do Feijão',
+    community: 'Tabuleiro do Norte',
+    category: 'Doces e Bolos',
+    primaryProductGroup: 'meals',
+    specialities: ['Pé de moleque', 'Doce de leite / Espécie', 'Café', 'Temperos', 'Nata', 'Bolo liso', 'Bandeja de ovos'],
+    products: [
+      { name: 'Pé de moleque', group: 'meals', description: 'Doce disponível na banca de Maria.', image: null },
+      { name: 'Doce de leite / Espécie', group: 'meals', description: 'Doces comercializados por Maria na feira.', image: null },
+      { name: 'Café', group: 'drinks', description: 'Café para acompanhar o bolo ou os doces.', image: null },
+      { name: 'Temperos', group: 'vegetables', description: 'Temperos para diferentes preparos do dia a dia.', image: null },
+      { name: 'Nata', group: 'pantry', description: 'Nata disponível na banca de Maria.', image: null },
+      { name: 'Bolo liso', group: 'meals', description: 'Bolo liso para acompanhar o café ou compor o lanche.', image: null },
+      { name: 'Bandeja de ovos', group: 'pantry', description: 'Ovos comercializados em bandeja.', image: null },
+    ],
+    description: 'Da comunidade Barra do Feijão, Maria comercializa doces, bolo liso, café, temperos, nata e ovos.',
+    story: 'Maria Soares de Oliveira é da comunidade Barra do Feijão, em Tabuleiro do Norte. Na feira, comercializa pé de moleque, doce de leite, espécie, café, temperos, nata, bolo liso e bandeja de ovos.',
+    productsCount: 7,
+    highlights: ['Comunidade Barra do Feijão', 'Doces e bolo liso', 'Nata e ovos'],
+    image: mariaPhoto,
+    imagePosition: '50% 11%',
+    imageCrop: { scale: 1.18, origin: '0% 16%' },
+  },
+  {
+    slug: 'joyce-gomes',
+    name: 'Joyce Gomes',
+    location: 'Barra do Feijão',
+    community: 'Tabuleiro do Norte',
+    category: 'Bolos, Mel e Frutas',
+    primaryProductGroup: 'meals',
+    specialities: ['Bolo de pote', 'Mel', 'Laranja'],
+    products: [
+      { name: 'Bolo de pote', group: 'meals', description: 'Bolo de pote disponível na banca de Joyce.', image: null },
+      { name: 'Mel', group: 'pantry', description: 'Mel comercializado por Joyce na feira.', image: null },
+      { name: 'Laranja', group: 'fruits', description: 'Fruta para consumir ao natural ou preparar sucos e outras receitas.', image: null },
+    ],
+    description: 'Da comunidade Barra do Feijão, Joyce comercializa bolo de pote, mel e laranja.',
+    story: 'Joyce Gomes é da comunidade Barra do Feijão, em Tabuleiro do Norte. Na feira, comercializa bolo de pote, mel e laranja.',
+    productsCount: 3,
+    highlights: ['Comunidade Barra do Feijão', 'Bolo de pote', 'Mel e laranja'],
+    image: joycePhoto,
+    imagePosition: '50% 18%',
+    imageCrop: { scale: 1.12, origin: '50% 14%' },
+  },
+  {
+    slug: 'gardenia',
+    name: 'Gardenia',
+    location: 'Sítio Alto das Queixadas',
+    community: 'Tabuleiro do Norte',
+    category: 'Temperos, Doces e Frutas',
+    primaryProductGroup: 'vegetables',
+    specialities: ['Cheiro verde', 'Castanha assada', 'Doce de caju / Doce de leite com coco', 'Café', 'Seriguela', 'Bolo', 'Açafrão'],
+    products: [
+      { name: 'Cheiro verde', group: 'vegetables', description: 'Tempero para diferentes preparos do dia a dia.', image: null },
+      { name: 'Castanha assada', group: 'pantry', description: 'Castanha assada disponível na banca de Gardenia.', image: null },
+      { name: 'Doce de caju / Doce de leite com coco', group: 'meals', description: 'Doces comercializados por Gardenia na feira.', image: null },
+      { name: 'Café', group: 'drinks', description: 'Café para acompanhar o bolo ou os doces.', image: null },
+      { name: 'Seriguela', group: 'fruits', description: 'Fruta disponível na banca de Gardenia.', image: null },
+      { name: 'Bolo', group: 'meals', description: 'Bolo comercializado por Gardenia na feira.', image: null },
+      { name: 'Açafrão', group: 'pantry', description: 'Tempero para diferentes receitas.', image: null },
+    ],
+    description: 'Do Sítio Alto das Queixadas, Gardenia comercializa temperos, castanha assada, doces, café, seriguela e bolo.',
+    story: 'Gardenia é do Sítio Alto das Queixadas, em Tabuleiro do Norte. Na feira, comercializa cheiro verde, castanha assada, doce de caju, doce de leite com coco, café, seriguela, bolo e açafrão.',
+    productsCount: 7,
+    highlights: ['Sítio Alto das Queixadas', 'Temperos e castanha assada', 'Doces e seriguela'],
+    image: gardeniaPhoto,
+    imagePosition: '50% 22%',
+    imageCrop: { scale: 1.16, origin: '44% 17%' },
   },
   {
     slug: 'francisca-diana-alves-de-almeida',

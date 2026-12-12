@@ -66,13 +66,14 @@ const ProducersPage = () => {
 
           <section className="producers-toolbar" aria-label="Busca e filtros de produtores">
             <div className="producers-search-row">
-              <label className="producers-search" aria-label="Buscar produtor por nome">
+              <label className="producers-search">
                 <span className="producers-search-icon" aria-hidden="true">⌕</span>
                 <input
                   type="text"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Digite o nome de um produtor, produto ou local"
+                  aria-label="Buscar por nome, produto ou comunidade"
+                  placeholder="Nome, produto ou local"
                 />
               </label>
               <button
