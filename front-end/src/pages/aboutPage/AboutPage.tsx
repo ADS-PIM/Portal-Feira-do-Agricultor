@@ -20,7 +20,7 @@ const AboutPage = () => (
                     <p>Somos famílias agricultoras, artesãs e artesãos de Tabuleiro do Norte. Com o apoio do Instituto Brotar, a feira aproxima quem produz de quem compra e valoriza o trabalho da nossa terra.</p>
                     <p className="about-location"><Icon name="location" /> Tabuleiro do Norte, Ceará</p>
                 </div>
-                <AboutPhotoFrame photo={aboutPhotos.community} caption="Gente, encontros e o que vem da nossa terra." />
+                <AboutPhotoFrame photo={aboutPhotos.community} />
             </div>
 
             <section id="nossa-caminhada" className="about-section about-history about-shell" aria-labelledby="about-history-title">
@@ -35,7 +35,7 @@ const AboutPage = () => (
                         </li>
                     ))}
                 </ol>
-                <AboutPhotoFrame photo={aboutPhotos.history} caption="Cada encontro faz parte da nossa caminhada." />
+                <AboutPhotoFrame photo={aboutPhotos.history} />
             </section>
 
             <section className="about-values-band" aria-labelledby="about-values-title">

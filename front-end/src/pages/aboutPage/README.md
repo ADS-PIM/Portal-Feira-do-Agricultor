@@ -1,18 +1,20 @@
 # Sobre nós
 
-A página pública está em /sobre. O acesso à futura apresentação dos desenvolvedores está em /sobre/equipe.
+A página pública está em /sobre. A história da criação do portal está em /sobre/equipe.
 
 ## Fotos
 
-Os três espaços estão em aboutPhotos, no arquivo aboutContent.ts:
+As três fotos de Sobre nós estão em aboutPhotos, no arquivo aboutContent.ts:
 
 - community: destaque da feira e do encontro na praça (4:3).
-- history: memória da caminhada (4:3).
+- history: memória da caminhada (3:4).
 - women: mulheres e seu trabalho na feira (4:3).
 
-Importe as fotos escolhidas e substitua src: null pela imagem importada. Revise alt para descrever a foto real. O campo opcional position ajusta o enquadramento. AboutPhotoFrame substitui automaticamente a moldura de reserva pela foto, mantendo a legenda e a proporção.
+Ao trocar uma foto, atualize a imagem importada e o campo alt para descrevê-la. O campo opcional position ajusta o enquadramento. A legenda aparece apenas no quadro sobre as mulheres.
 
-A equipe, as fotos e a história de desenvolvimento ainda não foram fornecidas; PortalTeamPage.tsx contém apenas uma apresentação provisória, sem nomes ou relatos inventados.
+As fotos da equipe são configuradas em `portalTeamMembers`, no mesmo arquivo. Importe a imagem de cada integrante e substitua `photo: null` pela imagem importada. O card exibe a foto em uma moldura quadrada acima do nome.
+
+A foto ao lado de “Como nasceu o portal” é configurada em `portalStoryPhoto`. Importe a imagem e preencha `src` e `alt` para ocupar a moldura reservada.
 
 ## Base dos textos
 
