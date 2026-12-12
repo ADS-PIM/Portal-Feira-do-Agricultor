@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Header from '../../components/Header/Header'
 import Footer from '../../components/Footer/Footer'
 import Icon from '../../components/Icon'
@@ -13,6 +13,7 @@ const ProducersPage = () => {
   const [query, setQuery] = useState('')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [activeCategories, setActiveCategories] = useState<ProductCategoryId[]>([])
+  const gridRef = useRef<HTMLElement>(null)
   const activeFilterCount = activeCategories.length
 
   const isCategoryActive = (categoryId: CategoryId) => categoryId === 'all'
@@ -50,6 +51,48 @@ const ProducersPage = () => {
       return matchesCategory && matchesQuery
     })
   }, [activeCategories, query])
+
+  useLayoutEffect(() => {
+    const grid = gridRef.current
+    if (!grid || filteredProducers.length === 0) return
+
+    const cards = [...grid.querySelectorAll<HTMLElement>('.producer-card')]
+    let frame: number | undefined
+
+    const layoutCards = () => {
+      const style = getComputedStyle(grid)
+      const gap = Number.parseFloat(style.columnGap)
+      const minWidth = Number.parseFloat(style.getPropertyValue('--producer-card-min-width'))
+      const columns = Math.max(1, Math.floor((Number.parseFloat(style.width) + gap) / (minWidth + gap)))
+      const zoom = Number.parseFloat(style.getPropertyValue('--page-zoom')) || 1
+      const heights = cards.map(card => card.getBoundingClientRect().height / zoom)
+      const offsets = Array<number>(columns).fill(0)
+
+      // Keep the catalogue order in the DOM and stack cards independently within each column.
+      cards.forEach((card, index) => {
+        const column = index % columns
+        card.style.gridArea = columns === 1 ? '' : `1 / ${column + 1}`
+        card.style.marginBlockStart = columns === 1 ? '' : `${offsets[column]}px`
+        offsets[column] += heights[index] + gap
+      })
+    }
+
+    layoutCards()
+    const observer = new ResizeObserver(() => {
+      if (frame !== undefined) return
+      frame = requestAnimationFrame(() => {
+        frame = undefined
+        layoutCards()
+      })
+    })
+    observer.observe(grid)
+    cards.forEach(card => observer.observe(card, { box: 'border-box' }))
+
+    return () => {
+      observer.disconnect()
+      if (frame !== undefined) cancelAnimationFrame(frame)
+    }
+  }, [filteredProducers])
 
   return (
     <>
@@ -104,7 +147,7 @@ const ProducersPage = () => {
             </div>
           </section>
 
-          <section className="producers-grid" aria-label="Lista de produtores da feira">
+          <section ref={gridRef} className="producers-grid" aria-label="Lista de produtores da feira">
             {filteredProducers.length > 0 ? (
               filteredProducers.map((producer) => (
                 <ProducerCard key={producer.slug} producer={producer} />

@@ -195,9 +195,10 @@
 }
 
 .producers-grid {
+    --producer-card-min-width: 304px;
     display: grid;
     align-items: start;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 304px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--producer-card-min-width)), 1fr));
     gap: 26px;
     margin-bottom: 28px;
 }

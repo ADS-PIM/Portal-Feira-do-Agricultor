@@ -98,11 +98,49 @@ textarea {
     margin-top: auto;
 }
 
+.disclosure-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 7px 11px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--brand-green-dark);
+    color: #fff;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.disclosure-toggle:hover { box-shadow: 0 6px 16px rgb(15 35 24 / 24%); }
+.disclosure-toggle[aria-expanded="true"] { transform: translateY(-2px); }
+.disclosure-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+.disclosure-toggle::before {
+    content: '';
+    width: 0;
+    height: 0;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 7px solid currentColor;
+    flex-shrink: 0;
+    transition: transform 280ms ease;
+}
+
+.disclosure-toggle[aria-expanded="true"]::before { transform: rotate(90deg); }
+
 /* Let expanded panels follow their content as the page zoom changes. */
 .collapsible-panel {
+    --collapsible-panel-duration: 420ms;
     display: grid;
     grid-template: 0fr / minmax(0, 1fr);
-    transition: grid-template-rows 420ms cubic-bezier(0.4, 0, 0.2, 1);
+    transition: grid-template-rows var(--collapsible-panel-duration) cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .collapsible-panel:not([inert]) {
@@ -115,8 +153,13 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .disclosure-toggle,
+    .disclosure-toggle::before {
+        transition: none;
+    }
+
     .collapsible-panel {
-        transition-duration: 160ms;
+        --collapsible-panel-duration: 160ms;
     }
 }
 

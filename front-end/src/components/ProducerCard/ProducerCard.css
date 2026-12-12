@@ -77,63 +77,8 @@
     gap: 14px;
 }
 
-.producer-card-products-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    width: fit-content;
-    max-width: 100%;
-    padding: 7px 11px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--brand-green-dark);
-    color: #fff;
-    font: inherit;
-    font-size: 0.8rem;
-    font-weight: 600;
-    line-height: 1.5;
-    text-decoration: none;
-    cursor: pointer;
-    transition: transform 160ms ease, box-shadow 160ms ease;
-}
-
-.producer-card-products-toggle:hover {
-    box-shadow: 0 6px 16px rgb(15 35 24 / 24%);
-}
-
-.producer-card-products-toggle[aria-expanded="true"] {
-    transform: translateY(-2px);
-}
-
-.producer-card-products-toggle:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 4px;
-}
-
-.producer-card-products-toggle::before {
-    content: '';
-    width: 0;
-    height: 0;
-    border-top: 4px solid transparent;
-    border-bottom: 4px solid transparent;
-    border-left: 7px solid currentColor;
-    flex-shrink: 0;
-    transition: transform 280ms ease;
-}
-
-.producer-card-products-toggle[aria-expanded="true"]::before {
-    transform: rotate(90deg);
-}
-
 .producer-card-products-panel .producer-card-products {
     padding-top: 16px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .producer-card-products-toggle,
-    .producer-card-products-toggle::before {
-        transition: none;
-    }
 }
 
 .producer-product-group {

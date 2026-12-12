@@ -40,7 +40,7 @@ const ProducerCard = ({ producer }: ProducerCardProps) => {
         <div className="producer-card-products-disclosure">
           <button
             type="button"
-            className="producer-card-products-toggle"
+            className="disclosure-toggle producer-card-products-toggle"
             aria-expanded={productsOpen}
             aria-controls={productsId}
             aria-label={`${productsOpen ? 'Ocultar' : 'Ver'} produtos de ${producer.name}`}

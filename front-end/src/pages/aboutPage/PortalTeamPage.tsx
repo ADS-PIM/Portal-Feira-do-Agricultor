@@ -1,9 +1,44 @@
+import { useState } from 'react'
 import Header from '../../components/Header/Header'
 import Footer from '../../components/Footer/Footer'
 import Icon from '../../components/Icon'
 import AboutPhotoFrame from './AboutPhotoFrame'
 import { portalDevelopmentSteps, portalStoryPhoto, portalTeamMembers } from './aboutContent'
 import './AboutPage.css'
+
+function PortalTeamStory() {
+    const [expanded, setExpanded] = useState(false)
+
+    return (
+        <section className="about-team-story" aria-labelledby="portal-team-story-title">
+            <div className="about-team-story-copy">
+                <header>
+                    <span className="about-value-icon"><Icon name="laptopCode" /></span>
+                    <h2 id="portal-team-story-title">Como nasceu o portal</h2>
+                </header>
+                <p>O Portal Brotando Feiras nasceu no ambiente acadêmico, quando nós, estudantes, recebemos o desafio de desenvolver uma solução tecnológica que atendesse às necessidades da feira e contribuísse para a valorização da agricultura familiar em Tabuleiro do Norte, no Ceará.</p>
+                <button
+                    type="button"
+                    className="disclosure-toggle about-team-story-toggle"
+                    aria-controls="portal-team-story-rest"
+                    aria-expanded={expanded}
+                    onClick={() => setExpanded(open => !open)}
+                >
+                    {expanded ? 'Ler menos' : 'Ler mais'}
+                </button>
+                <div className="about-team-story-rest collapsible-panel" id="portal-team-story-rest">
+                    <div className="collapsible-panel-clip">
+                        <div className="about-team-story-paragraphs">
+                            <p>Antes de escrever as primeiras linhas de código, buscamos compreender a história da feira, seus objetivos e a realidade das pessoas que fazem parte dela. A partir disso, transformamos os conhecimentos adquiridos durante nossa formação em uma solução digital acessível e alinhada às necessidades da comunidade.</p>
+                            <p>Essa experiência nos permitiu ir além da sala de aula, vivenciando os desafios do desenvolvimento de software, do trabalho em equipe e da construção de uma solução com propósito social.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <AboutPhotoFrame photo={portalStoryPhoto} placeholderText="Foto da feira ou da equipe" className="about-team-story-photo" />
+        </section>
+    )
+}
 
 const PortalTeamPage = () => (
     <>
@@ -15,18 +50,7 @@ const PortalTeamPage = () => (
                     <h1 id="portal-team-title">Quem fez o portal</h1>
                     <p>Conheça a história, o processo de desenvolvimento e a equipe por trás do Portal Brotando Feiras.</p>
                 </header>
-                <section className="about-team-story" aria-labelledby="portal-team-story-title">
-                    <div className="about-team-story-copy">
-                        <header>
-                            <span className="about-value-icon"><Icon name="laptopCode" /></span>
-                            <h2 id="portal-team-story-title">Como nasceu o portal</h2>
-                        </header>
-                        <p>O Portal Brotando Feiras nasceu no ambiente acadêmico, quando nós, estudantes, recebemos o desafio de desenvolver uma solução tecnológica que atendesse às necessidades da feira e contribuísse para a valorização da agricultura familiar em Tabuleiro do Norte, no Ceará.</p>
-                        <p>Antes de escrever as primeiras linhas de código, buscamos compreender a história da feira, seus objetivos e a realidade das pessoas que fazem parte dela. A partir disso, transformamos os conhecimentos adquiridos durante nossa formação em uma solução digital acessível e alinhada às necessidades da comunidade.</p>
-                        <p>Essa experiência nos permitiu ir além da sala de aula, vivenciando os desafios do desenvolvimento de software, do trabalho em equipe e da construção de uma solução com propósito social.</p>
-                    </div>
-                    <AboutPhotoFrame photo={portalStoryPhoto} placeholderText="Foto da feira ou da equipe" className="about-team-story-photo" />
-                </section>
+                <PortalTeamStory />
 
                 <section className="about-team-process" aria-labelledby="portal-team-process-title">
                     <h2 id="portal-team-process-title">Nosso processo de desenvolvimento</h2>

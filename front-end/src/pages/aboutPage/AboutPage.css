@@ -175,7 +175,11 @@
 .about-portal h2 { margin-bottom: 10px; font-size: 23px; line-height: 1.35; }
 .about-portal p:not(.about-eyebrow) { font-size: 15px; }
 
-.about-team-page { --about-content-width: 1180px; padding-block: 24px 56px; }
+.about-team-page {
+    --about-content-width: 1180px;
+    --about-team-section-gap: clamp(40px, 4vw, 56px);
+    padding-block: 24px 56px;
+}
 .about-team-body { container-type: inline-size; }
 .about-team-intro { margin-block: 16px 24px; }
 .about-team-intro h1 { margin-bottom: 8px; }
@@ -202,6 +206,13 @@
 .about-team-story-copy h2 { font-size: clamp(1.65rem, 2.5vw, 1.95rem); }
 .about-team-story-copy p { line-height: 1.5; }
 .about-team-story-copy p + p { margin-top: 8px; }
+.about-team-story-paragraphs { padding-top: 8px; }
+.about-team-story-rest.collapsible-panel { transition-property: none; }
+
+.about-team-story-toggle.disclosure-toggle {
+    display: none;
+    margin: 12px 0 0;
+}
 
 .about-photo.about-team-story-photo {
     display: flex;
@@ -218,7 +229,7 @@
     border-radius: 16px;
 }
 
-.about-team-process { margin-top: 28px; }
+.about-team-process { margin-top: var(--about-team-section-gap); }
 
 .about-team-steps {
     display: grid;
@@ -263,7 +274,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 3.5fr);
     align-items: center;
     gap: 24px;
-    margin-top: clamp(36px, 4vw, 48px);
+    margin-top: var(--about-team-section-gap);
     padding: clamp(20px, 4vw, 36px);
     border: 1px solid var(--border-default);
     border-radius: 20px;
@@ -324,6 +335,17 @@
 
 @container (max-width: 900px) {
     .about-team-story { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container (max-width: 700px) {
+    .about-team-story-toggle.disclosure-toggle { display: inline-flex; }
+    .about-team-story-rest.collapsible-panel { transition-property: grid-template-rows; }
+    .about-team-story-toggle[aria-expanded="false"] + .about-team-story-rest { grid-template-rows: 0fr; }
+    .about-team-story-rest > .collapsible-panel-clip { transition: visibility 0s; }
+    .about-team-story-toggle[aria-expanded="false"] + .about-team-story-rest > .collapsible-panel-clip {
+        visibility: hidden;
+        transition-delay: var(--collapsible-panel-duration);
+    }
 }
 
 @media (max-width: 1000px) {
