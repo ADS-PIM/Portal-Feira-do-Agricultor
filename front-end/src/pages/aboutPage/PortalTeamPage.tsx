@@ -48,7 +48,7 @@ const PortalTeamPage = () => (
             <section className="about-shell about-team-credits" aria-labelledby="portal-team-credits-title">
                 <header>
                     <h2 id="portal-team-credits-title">Nossa equipe</h2>
-                    <p>Somos um grupo de estudantes do IFCE que desenvolveu o Portal Brotando Feiras em colaboração com a feira.</p>
+                    <p>Somos estudantes do IFCE, Campus Tabuleiro do Norte, e desenvolvemos o Portal Brotando Feiras em parceria com o Instituto Brotar.</p>
                 </header>
                 <ul className="about-team-members" role="list">
                     {portalTeamMembers.map(({ name, photo }) => (
