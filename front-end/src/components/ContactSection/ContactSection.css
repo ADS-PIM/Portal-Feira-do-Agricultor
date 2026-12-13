@@ -49,7 +49,7 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 24px;
-    max-width: 1280px;
+    max-width: var(--home-section-width, 1280px);
     margin: 0 auto;
 }
 

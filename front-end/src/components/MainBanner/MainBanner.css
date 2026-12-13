@@ -1,17 +1,24 @@
 .MainBanner {
+    --hero-width: min(var(--home-layout-width), 2560px);
     position: relative;
     isolation: isolate;
     display: flex;
-    min-height: 568px;
+    width: min(100%, var(--hero-width));
+    min-height: max(568px, calc(var(--hero-width) / 3.4));
     box-sizing: border-box;
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
     overflow: hidden;
-    padding: 64px 5.6%;
+    margin-inline: auto;
+    padding: 64px min(5.6%, calc(var(--hero-width) * 0.056));
     background: var(--brand-green-dark);
     color: #fff;
     font-family: var(--font-family-base);
+}
+
+[data-page-zoom-reduced] .MainBanner[data-viewport-fits-window] {
+    --hero-width: var(--home-layout-width);
 }
 
 .MainBanner::before {
@@ -99,10 +106,10 @@
     outline-offset: 3px;
 }
 
-@media (max-width: 680px) {
+@container (max-width: 680px) {
     .MainBanner {
         min-height: 520px;
-        padding: 48px clamp(16px, 5vw, 24px);
+        padding: 48px clamp(16px, 5%, 24px);
     }
 
     .MainBanner > img {
@@ -112,7 +119,7 @@
     .MainBanner h1 {
         max-width: 560px;
         margin-bottom: 20px;
-        font-size: clamp(32px, 8.8vw, 42px);
+        font-size: clamp(32px, calc(var(--home-layout-width) * 0.088), 42px);
     }
 
     .MainBanner p {

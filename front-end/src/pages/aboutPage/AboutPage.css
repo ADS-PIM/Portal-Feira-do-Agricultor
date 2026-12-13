@@ -228,15 +228,11 @@
     display: flex;
     flex-direction: column;
     max-width: none;
-    padding: 0;
-    border: 0;
-    background: transparent;
 }
 
 .about-team-story-photo .about-photo-visual {
     flex: 1 0 auto;
     aspect-ratio: 3 / 2;
-    border-radius: 16px;
 }
 
 .about-team-process { margin-top: var(--about-team-section-gap); }

@@ -1,6 +1,7 @@
 import communityPhoto from '../../assets/about/musica-na-feira.jpeg'
 import historyPhoto from '../../assets/about/faixa-brotando-feiras.jpeg'
 import womenPhoto from '../../assets/about/mulheres-na-feira.jpeg'
+import fairSquarePhoto from '../../assets/about/feira-na-praca.jpeg'
 import adrianPhoto from '../../assets/about/adrian-oliveira-de-lima.jpeg'
 import alerrandroPhoto from '../../assets/about/alerrandro-lima-maia.jpeg'
 import heitorPhoto from '../../assets/about/heitor-chaves-freire.jpeg'
@@ -38,7 +39,11 @@ export const aboutValues: { icon: IconName; title: string; text: string; color: 
     { icon: 'comments', title: 'Saberes que se encontram', color: 'green', text: 'Receitas, plantas, artesanato e conversas valorizam nossa cultura e aproximam as gerações.' },
 ]
 
-export const portalStoryPhoto: AboutPhoto = { src: null, alt: '' }
+export const portalStoryPhoto: AboutPhoto = {
+    src: fairSquarePhoto,
+    alt: 'Feirantes e visitantes sob tendas azuis enfeitadas com bandeirinhas coloridas na praça.',
+    position: '45% 50%',
+}
 
 export const portalDevelopmentSteps: { icon: IconName; title: string; text: string }[] = [
     { icon: 'clipboard', title: 'Levantamento', text: 'Compreensão da história da feira e das necessidades de quem utilizaria o portal.' },

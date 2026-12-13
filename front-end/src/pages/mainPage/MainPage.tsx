@@ -22,8 +22,8 @@ const MainPage = () => {
     return (
         <>
             <Header/>
-            <MainBanner/>
             <main className="main-page-sections scroll-reveal-page">
+                <MainBanner />
                 <EventPainel />
                 <section className="home-producers-section" aria-labelledby="home-producers-title">
                     <div className="home-producers-header">

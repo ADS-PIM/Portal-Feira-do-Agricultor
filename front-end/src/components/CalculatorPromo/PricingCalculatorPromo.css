@@ -15,10 +15,10 @@
 
 .pricing-calculator-card {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 351px;
+    grid-template-columns: minmax(0, 1fr) minmax(351px, 30%);
     align-items: center;
     gap: 48px;
-    max-width: 1248px;
+    max-width: calc(var(--home-section-width, 1280px) - 32px);
     min-height: 328px;
     margin: 0 auto;
     padding: 46px;
