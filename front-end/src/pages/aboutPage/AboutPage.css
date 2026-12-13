@@ -323,6 +323,14 @@
 .about-team-portrait .about-value-icon { width: 48px; height: 48px; border-radius: 50%; }
 .about-team-member h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; text-wrap: balance; }
 
+@media screen and (min-width: 981px) {
+    .about-team-steps > :nth-child(3n + 2),
+    .about-team-members > :nth-child(3n + 2) { --home-reveal-order: 1; }
+
+    .about-team-steps > :nth-child(3n),
+    .about-team-members > :nth-child(3n) { --home-reveal-order: 2; }
+}
+
 @container (max-width: 1080px) {
     .about-photo.about-team-story-photo { align-self: center; }
 }

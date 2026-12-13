@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Header from '../../components/Header/Header'
 import Footer from '../../components/Footer/Footer'
 import Icon from '../../components/Icon'
+import { revealOnScroll } from '../../utils/revealOnScroll'
 import AboutPhotoFrame from './AboutPhotoFrame'
 import { portalDevelopmentSteps, portalStoryPhoto, portalTeamMembers } from './aboutContent'
 import './AboutPage.css'
@@ -11,9 +12,9 @@ function PortalTeamStory() {
 
     return (
         <section className="about-team-story" aria-labelledby="portal-team-story-title">
-            <div className="about-team-story-copy">
+            <div className="about-team-story-copy" data-home-reveal-card>
                 <header>
-                    <span className="about-value-icon"><Icon name="laptopCode" /></span>
+                    <span className="about-value-icon" ref={revealOnScroll}><Icon name="laptopCode" /></span>
                     <h2 id="portal-team-story-title">Como nasceu o portal</h2>
                 </header>
                 <p>O Portal Brotando Feiras nasceu no ambiente acadêmico, quando nós, estudantes, recebemos o desafio de desenvolver uma solução tecnológica que atendesse às necessidades da feira e contribuísse para a valorização da agricultura familiar em Tabuleiro do Norte, no Ceará.</p>
@@ -43,21 +44,21 @@ function PortalTeamStory() {
 const PortalTeamPage = () => (
     <>
         <Header initialActiveLink="/sobre" />
-        <main className="about-page about-team-page" aria-labelledby="portal-team-title">
+        <main className="about-page about-team-page scroll-reveal-page" aria-labelledby="portal-team-title">
             <div className="about-shell about-team-body">
                 <a href="/sobre" className="about-text-link"><Icon name="arrowLeft" /> Voltar para Sobre nós</a>
-                <header className="about-team-intro">
-                    <h1 id="portal-team-title">Quem fez o portal</h1>
+                <header className="about-team-intro" data-home-reveal-card>
+                    <h1 id="portal-team-title" ref={revealOnScroll}>Quem fez o portal</h1>
                     <p>Conheça a história, o processo de desenvolvimento e a equipe por trás do Portal Brotando Feiras.</p>
                 </header>
                 <PortalTeamStory />
 
                 <section className="about-team-process" aria-labelledby="portal-team-process-title">
-                    <h2 id="portal-team-process-title">Nosso processo de desenvolvimento</h2>
+                    <h2 id="portal-team-process-title" ref={revealOnScroll}>Nosso processo de desenvolvimento</h2>
                     <ol className="about-team-steps" role="list">
                         {portalDevelopmentSteps.map((step, index) => (
-                            <li key={step.title}>
-                                <span className="about-value-icon"><Icon name={step.icon} /></span>
+                            <li key={step.title} data-home-reveal-card>
+                                <span className="about-value-icon" ref={revealOnScroll}><Icon name={step.icon} /></span>
                                 <div>
                                     <h3>{index + 1}. {step.title}</h3>
                                     <p>{step.text}</p>
@@ -70,14 +71,14 @@ const PortalTeamPage = () => (
             </div>
 
             <section className="about-shell about-team-credits" aria-labelledby="portal-team-credits-title">
-                <header>
-                    <h2 id="portal-team-credits-title">Nossa equipe</h2>
+                <header data-home-reveal-card>
+                    <h2 id="portal-team-credits-title" ref={revealOnScroll}>Nossa equipe</h2>
                     <p>Somos estudantes do IFCE, Campus Tabuleiro do Norte, e desenvolvemos o Portal Brotando Feiras em parceria com o Instituto Brotar.</p>
                 </header>
                 <ul className="about-team-members" role="list">
                     {portalTeamMembers.map(({ name, photo, position }) => (
-                        <li className="about-team-member" key={name}>
-                            <div className="about-team-portrait">
+                        <li className="about-team-member" key={name} data-home-reveal-card>
+                            <div className="about-team-portrait" ref={revealOnScroll}>
                                 {photo ? (
                                     <img src={photo} alt="" style={{ objectPosition: position }} loading="lazy" decoding="async" />
                                 ) : (
