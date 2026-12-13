@@ -120,7 +120,6 @@ const Header = ({ initialActiveLink = '/' }: HeaderProps) => {
     useLayoutEffect(() => {
         document.body.style.zoom = `${pageZoom}%`
         document.body.style.setProperty('--page-zoom', String(pageZoom / 100))
-        document.body.toggleAttribute('data-page-zoom-reduced', pageZoom < 100)
         const header = headerRef.current
         // Keep the sticky header usable while the rest of the page is zoomed.
         if (header) header.style.zoom = `${10000 / pageZoom}%`

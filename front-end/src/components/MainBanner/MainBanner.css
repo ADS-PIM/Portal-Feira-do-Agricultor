@@ -17,10 +17,6 @@
     font-family: var(--font-family-base);
 }
 
-[data-page-zoom-reduced] .MainBanner[data-viewport-fits-window] {
-    --hero-width: var(--home-layout-width);
-}
-
 .MainBanner::before {
     position: absolute;
     z-index: -1;
