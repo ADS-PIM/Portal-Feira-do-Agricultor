@@ -102,9 +102,18 @@
     background: var(--theme-surface-muted, #f3f7f2);
 }
 
-.about-photo-visual img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.about-photo-visual img,
+.about-team-portrait img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .about-photo.is-reserved .about-photo-visual { border: 1px dashed var(--border-default); }
-.about-photo-placeholder { display: flex; height: 100%; min-height: 170px; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; color: var(--text-muted); font-size: 13px; line-height: 1.6; text-align: center; }
+.about-photo-placeholder { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: clamp(8px, 4%, 20px); color: var(--text-muted); font-size: 13px; line-height: 1.6; text-align: center; }
 .about-photo-icon { display: grid; width: 52px; height: 52px; flex-shrink: 0; place-items: center; border-radius: 14px; background: var(--theme-surface, #fff); color: var(--theme-success-text, var(--brand-green)); }
 .about-photo-icon svg { width: 24px; height: 24px; }
 .about-photo figcaption { padding: 12px 8px 5px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
@@ -178,6 +187,7 @@
 .about-team-page {
     --about-content-width: 1180px;
     --about-team-section-gap: clamp(40px, 4vw, 56px);
+    container-type: inline-size;
     padding-block: 24px 56px;
 }
 .about-team-body { container-type: inline-size; }
@@ -270,6 +280,7 @@
 
 .about-team-credits {
     --about-content-width: 1280px;
+    container-type: inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 3.5fr);
     align-items: center;
@@ -313,19 +324,15 @@
     background: var(--theme-surface-muted, var(--brand-green-soft));
 }
 
-.about-team-portrait img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
 .about-team-portrait .about-value-icon { width: 48px; height: 48px; border-radius: 50%; }
 .about-team-member h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; text-wrap: balance; }
 
 @container (max-width: 1080px) {
     .about-photo.about-team-story-photo { align-self: center; }
+}
+
+@container (max-width: 1000px) {
+    .about-team-credits { grid-template-columns: minmax(0, 1fr); }
 }
 
 @container (max-width: 960px) {
@@ -348,10 +355,21 @@
     }
 }
 
+@container (max-width: 42rem) {
+    .about-team-members {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: min(100%, 28rem);
+        justify-self: center;
+    }
+}
+
+@container (max-width: 14rem) {
+    .about-team-members { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 1000px) {
     .about-intro, .about-section-grid { gap: 28px; }
     .about-visit { flex-direction: column; align-items: flex-start; gap: 22px; }
-    .about-team-credits { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 760px) {
@@ -370,7 +388,6 @@
     .about-value { padding: 16px 0 0; }
     .about-visit { padding: 26px 24px; }
     .about-portal { flex-direction: column; align-items: flex-start; gap: 22px; padding-block: 32px 40px; }
-    .about-team-members { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @container (max-width: 524px) {

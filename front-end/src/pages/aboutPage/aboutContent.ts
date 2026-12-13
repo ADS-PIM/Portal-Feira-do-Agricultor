@@ -1,6 +1,10 @@
 import communityPhoto from '../../assets/about/musica-na-feira.jpeg'
 import historyPhoto from '../../assets/about/faixa-brotando-feiras.jpeg'
 import womenPhoto from '../../assets/about/mulheres-na-feira.jpeg'
+import adrianPhoto from '../../assets/about/adrian-oliveira-de-lima.jpeg'
+import alerrandroPhoto from '../../assets/about/alerrandro-lima-maia.jpeg'
+import heitorPhoto from '../../assets/about/heitor-chaves-freire.jpeg'
+import mayaraPhoto from '../../assets/about/mayara-maia-ferreira.webp'
 import type { IconName } from '../../components/Icon'
 
 export type AboutPhoto = { src: string | null; alt: string; position?: string }
@@ -45,9 +49,9 @@ export const portalDevelopmentSteps: { icon: IconName; title: string; text: stri
     { icon: 'rocket', title: 'Entrega', text: 'Disponibilização do portal para a comunidade e continuidade do projeto.' },
 ]
 
-export const portalTeamMembers: { name: string; photo: string | null }[] = [
-    { name: 'Alerrandro Lima Maia', photo: null },
-    { name: 'Heitor Chaves Freire', photo: null },
-    { name: 'Adrian Oliveira de Lima', photo: null },
-    { name: 'Mayara Maia Ferreira', photo: null },
+export const portalTeamMembers: { name: string; photo: string | null; position?: string }[] = [
+    { name: 'Alerrandro Lima Maia', photo: alerrandroPhoto, position: '50% 4%' },
+    { name: 'Heitor Chaves Freire', photo: heitorPhoto, position: '50% 36%' },
+    { name: 'Adrian Oliveira de Lima', photo: adrianPhoto, position: '50% 7%' },
+    { name: 'Mayara Maia Ferreira', photo: mayaraPhoto, position: '50% 39%' },
 ]

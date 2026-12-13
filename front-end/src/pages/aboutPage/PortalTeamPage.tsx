@@ -75,11 +75,11 @@ const PortalTeamPage = () => (
                     <p>Somos estudantes do IFCE, Campus Tabuleiro do Norte, e desenvolvemos o Portal Brotando Feiras em parceria com o Instituto Brotar.</p>
                 </header>
                 <ul className="about-team-members" role="list">
-                    {portalTeamMembers.map(({ name, photo }) => (
+                    {portalTeamMembers.map(({ name, photo, position }) => (
                         <li className="about-team-member" key={name}>
                             <div className="about-team-portrait">
                                 {photo ? (
-                                    <img src={photo} alt="" loading="lazy" decoding="async" />
+                                    <img src={photo} alt="" style={{ objectPosition: position }} loading="lazy" decoding="async" />
                                 ) : (
                                     <span className="about-value-icon"><Icon name="user" /></span>
                                 )}
