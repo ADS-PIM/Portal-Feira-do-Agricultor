@@ -69,7 +69,7 @@ function getApiErrorMessage(status: number, endpoint: string, code?: string): st
         if (status === 405 && code === 'ADMIN_DELETION_DISABLED') return 'Contas administrativas podem ser desativadas, mas não excluídas.'
         if (status === 403 && code === 'ADMIN_SELF_DEACTIVATION_FORBIDDEN') return 'Você não pode desativar sua própria conta.'
         if (status === 403 && code === 'SUPER_ADMIN_UPDATE_FORBIDDEN') return 'Você pode ativar ou desativar outro Super Admin. As demais alterações devem ser feitas pelo próprio usuário.'
-        if (status === 409 && code === 'LAST_SUPER_ADMIN') return 'Mantenha pelo menos um Super Admin ativo. Promova um administrador ativo ou reative outro Super Admin antes de continuar.'
+        if (status === 409 && code === 'LAST_SUPER_ADMIN') return 'Só você tem acesso ao painel como Super Admin. Para mudar de função, promova um administrador com acesso ou aguarde outro Super Admin redefinir a senha.'
     }
     if (status === 400 && /^admin\/(?:forgot-password|reset-password)(?:\/|$|\?)/.test(endpoint)) {
         if (code === 'INVALID_EMAIL') return 'Informe um e-mail válido.'

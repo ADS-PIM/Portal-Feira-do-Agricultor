@@ -9,6 +9,10 @@ import { auditedWrite, historySnapshot, recordAdminAction } from './adminHistory
 // Serialize role and status changes so concurrent requests cannot remove every active super admin.
 const lockAdministrators = 'SELECT id, role, active, mustResetPassword, anonymizedAt FROM administrators ORDER BY id FOR UPDATE';
 
+function hasPanelAccess(admin: RowDataPacket | undefined): boolean {
+    return Boolean(admin?.active && !admin.mustResetPassword && !admin.anonymizedAt);
+}
+
 function adminWriteError(error: unknown): unknown {
     const databaseError = error as { code?: string; sqlMessage?: string } | null;
     if (databaseError?.code === 'ER_DUP_ENTRY' &&
@@ -101,7 +105,9 @@ export class AdminDAO {
 
     async countAdministrators(): Promise<{ total: number; active: number }> {
         const [[counts]] = await this.pool.query<RowDataPacket[]>(
-            'SELECT COUNT(*) AS total, COUNT(CASE WHEN active THEN 1 END) AS active FROM administrators',
+            `SELECT COUNT(*) AS total,
+                COUNT(CASE WHEN active AND NOT mustResetPassword AND anonymizedAt IS NULL THEN 1 END) AS active
+             FROM administrators`,
         );
         return { total: Number(counts.total), active: Number(counts.active) };
     }
@@ -165,7 +171,7 @@ export class AdminDAO {
             const allowedFields = isSuper
                 ? ['name', 'email', 'role', 'active', 'profile_picture', ...(isSelf ? ['password'] : [])]
                 : ['name', 'password', 'profile_picture'];
-            if (!actor?.active || actor.mustResetPassword || actor.anonymizedAt || (!isSelf && !isSuper) ||
+            if (!hasPanelAccess(actor) || (!isSelf && !isSuper) ||
                 Object.keys(data).some(field => !allowedFields.includes(field))) {
                 throw new AdminActionError(403, 'ADMIN_UPDATE_FORBIDDEN', 'You cannot update this administrator');
             }
@@ -183,10 +189,11 @@ export class AdminDAO {
             if (!isSelf && target.role === 'SUPER_ADMIN' && !isPeerStatusChange) {
                 throw new AdminActionError(403, 'SUPER_ADMIN_UPDATE_FORBIDDEN', 'Only the status of another SUPER_ADMIN may be changed');
             }
-            if (target.role === 'SUPER_ADMIN' && target.active &&
-                ((data.role !== undefined && data.role !== 'SUPER_ADMIN') || data.active === false) &&
-                !admins.some(admin => admin.id !== id && admin.role === 'SUPER_ADMIN' && admin.active)) {
-                throw new AdminActionError(409, 'LAST_SUPER_ADMIN', 'Promote another active administrator before leaving');
+            const removesSuperAdmin = target.role === 'SUPER_ADMIN' && hasPanelAccess(target) &&
+                ((data.role !== undefined && data.role !== 'SUPER_ADMIN') || data.active === false);
+            if (removesSuperAdmin && !admins.some(admin =>
+                admin.id !== id && admin.role === 'SUPER_ADMIN' && hasPanelAccess(admin))) {
+                throw new AdminActionError(409, 'LAST_SUPER_ADMIN', 'Another super admin must have access to the panel');
             }
             const revokeSessions = (data.role !== undefined && data.role !== target.role) ||
                 (data.active !== undefined && data.active !== Boolean(target.active)) || data.password !== undefined;

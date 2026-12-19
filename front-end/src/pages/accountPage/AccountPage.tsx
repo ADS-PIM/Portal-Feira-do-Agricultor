@@ -1,5 +1,5 @@
 import { navigate } from '../../services/navigation'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Header from '../../components/Header/Header'
 import Footer from '../../components/Footer/Footer'
 import Icon from '../../components/Icon'
@@ -32,11 +32,16 @@ function AccountDetails({ initialProfile }: { initialProfile: AdminProfile }) {
     const [accessChanged, setAccessChanged] = useState(false)
     const [showPassword, setShowPassword] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const errorRef = useRef<HTMLParagraphElement>(null)
     const [success, setSuccess] = useState<string | null>(null)
     const isSuper = profile.role === 'SUPER_ADMIN'
     const busy = saving || loggingOut || uploadingPhoto
     const avatarUrl = photoPreview ?? profile.profile_picture
     const change = <K extends keyof AccountFormValues>(key: K, value: AccountFormValues[K]) => setValues(current => ({ ...current, [key]: value }))
+
+    useEffect(() => {
+        if (editing && error) errorRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    }, [editing, error])
 
     const logout = async () => {
         setLoggingOut(true)
@@ -98,7 +103,7 @@ function AccountDetails({ initialProfile }: { initialProfile: AdminProfile }) {
         </aside>
         <section className="account-card account-details" aria-labelledby="account-details-title">
             <div className="account-section-heading"><div><h2 id="account-details-title">Informações da conta</h2><p>Seus dados e preferências de acesso.</p></div>{!editing && <button className="account-button is-secondary" type="button" disabled={busy || accessChanged} onClick={() => { setEditing(true); setError(null); setSuccess(null) }}><Icon name="edit" />Editar informações</button>}</div>
-            {error && <p className="account-feedback is-error" role="alert">{error}</p>}
+            {error && <p ref={errorRef} className="account-feedback is-error" role="alert">{error}</p>}
             {success && <p className="account-feedback" role="status">{success}</p>}
             {!editing ? <dl className="account-info"><div><dt>Nome</dt><dd>{profile.name}</dd></div><div><dt>E-mail</dt><dd>{profile.email}</dd></div><div><dt>Perfil de acesso</dt><dd>{isSuper ? 'Administrador principal' : 'Administrador'}</dd></div><div><dt>Status</dt><dd>{profile.active ? 'Ativo' : 'Inativo'}</dd></div><div><dt>Senha</dt><dd>Protegida · altere em “Editar informações”</dd></div></dl> : (
                 <form onSubmit={save}>

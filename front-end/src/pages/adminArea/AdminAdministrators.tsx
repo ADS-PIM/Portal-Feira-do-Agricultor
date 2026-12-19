@@ -44,6 +44,17 @@ const getRoleLabel = (role: string) => (
     role === 'SUPER_ADMIN' ? 'Super Admin' : 'Admin'
 )
 
+const statusLabels = {
+    active: 'Ativo',
+    pending: 'Aguardando nova senha',
+    inactive: 'Desativado',
+}
+
+function getAdminStatus(admin: AdminRecord): keyof typeof statusLabels {
+    if (!admin.active || admin.anonymizedAt) return 'inactive'
+    return admin.mustResetPassword ? 'pending' : 'active'
+}
+
 function AdminAvatar({ admin }: { admin: Pick<AdminRecord, 'name' | 'profile_picture'> }) {
     const [failed, setFailed] = useState(false)
     const photo = admin.profile_picture?.trim()
@@ -87,8 +98,13 @@ const AdminAdministrators = () => {
     const showPasswordRequirements = !editingAdminId && form.password.length > 0
     const showConfirmationRequirements = !editingAdminId && form.confirmPassword.length > 0
     const [error, setError] = useState<string | null>(null)
+    const errorRef = useRef<HTMLParagraphElement>(null)
     const [success, setSuccess] = useState<string | null>(null)
     const formPanelRef = useRef<HTMLElement>(null)
+
+    useEffect(() => {
+        if (editingAdminId && error) errorRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    }, [editingAdminId, error])
 
     useEffect(() => {
         const syncProfile = () => {
@@ -141,9 +157,12 @@ const AdminAdministrators = () => {
         }
     }, [])
 
-    const activeAdmins = admins.filter(admin => admin.active).length
-    const inactiveAdmins = admins.length - activeAdmins
-    const visibleAdmins = admins.filter(admin => Boolean(admin.active) !== showInactive)
+    const rows = admins.map(admin => ({ admin, status: getAdminStatus(admin) }))
+    const activeAdmins = rows.filter(row => row.status === 'active').length
+    const pendingAdmins = rows.filter(row => row.status === 'pending').length
+    const inactiveAdmins = rows.length - activeAdmins - pendingAdmins
+    const visibleAdmins = rows.filter(row => (row.status === 'inactive') === showInactive)
+    const enabledLabel = pendingAdmins ? 'ativos e pendentes' : 'ativos'
     const latestAdmin = [...admins].sort((a, b) => registrationTime(b.createdAt) - registrationTime(a.createdAt))[0]
 
     const resetPasswordFeedback = () => {
@@ -297,8 +316,9 @@ const AdminAdministrators = () => {
             <div className={`admin-managers-workspace${canManageAdmins ? '' : ' is-read-only'}`}>
                 <div className="admin-managers-summary">
                     <div className="admin-managers-stat-card">
-                        <span className="admin-managers-stat-label">Administradores Ativos</span>
+                        <span className="admin-managers-stat-label">Administradores com acesso</span>
                         <strong>{activeAdmins}</strong>
+                        {pendingAdmins > 0 && <small>{pendingAdmins} aguardando nova senha</small>}
                     </div>
 
                     <div className="admin-managers-stat-card is-compact">
@@ -313,7 +333,7 @@ const AdminAdministrators = () => {
                 <div className={`admin-managers-main-content${canManageAdmins ? '' : ' is-read-only'}`}>
                     <div className="admin-managers-list-panel">
                         <div className="admin-managers-list-heading">
-                            <h2>{showInactive ? 'Admins desativados' : 'Admins com Acesso ao Sistema'}</h2>
+                            <h2>{showInactive ? 'Admins desativados' : `Admins ${enabledLabel}`}</h2>
                             <button
                                 type="button"
                                 className="admin-managers-status-filter"
@@ -322,11 +342,11 @@ const AdminAdministrators = () => {
                                 disabled={isLoading || updatingStatus !== null}
                                 onClick={() => setShowInactive(current => !current)}
                             >
-                                {showInactive ? `Ver admins ativos (${activeAdmins})` : `Ver admins desativados (${inactiveAdmins})`}
+                                {showInactive ? `Ver ${enabledLabel} (${activeAdmins + pendingAdmins})` : `Ver admins desativados (${inactiveAdmins})`}
                             </button>
                         </div>
 
-                        {error && <p className="admin-managers-alert is-error" role="alert">{error}</p>}
+                        {error && <p ref={errorRef} className="admin-managers-alert is-error" role="alert">{error}</p>}
                         {success && <p className="admin-managers-alert is-success" role="status">{success}</p>}
 
                         <div id="admin-managers-list" aria-busy={isLoading}>
@@ -337,7 +357,7 @@ const AdminAdministrators = () => {
                                     {showInactive ? 'Nenhum administrador desativado.' : 'Nenhum administrador ativo.'}
                                 </p>
                             ) : (
-                                <div className="admin-managers-table" role="table" aria-label={showInactive ? 'Lista de administradores desativados' : 'Lista de administradores ativos'}>
+                                <div className="admin-managers-table" role="table" aria-label={`Lista de administradores ${showInactive ? 'desativados' : enabledLabel}`}>
                                     <div className="admin-managers-table-head" role="row">
                                         <span className="admin-managers-column-name" role="columnheader">Nome</span>
                                         <span role="columnheader">E-mail</span>
@@ -346,7 +366,7 @@ const AdminAdministrators = () => {
                                         {canManageAdmins && <span className="admin-managers-column-actions" role="columnheader">Ações</span>}
                                     </div>
 
-                                    {visibleAdmins.map(admin => (
+                                    {visibleAdmins.map(({ admin, status }) => (
                                         <div className="admin-managers-table-row" key={admin.id} role="row">
                                             <div className="admin-managers-person" role="cell">
                                                 <AdminAvatar key={admin.profile_picture} admin={admin} />
@@ -357,13 +377,9 @@ const AdminAdministrators = () => {
                                             <span className="admin-managers-role" role="cell"><span className={`admin-managers-role-label${admin.role === 'SUPER_ADMIN' ? ' is-super' : ''}`}>{admin.role === 'SUPER_ADMIN' && <Icon name="shieldCheck" />}{getRoleLabel(admin.role)}</span></span>
 
                                             <span className="admin-managers-status" role="cell">
-                                                <span className={`admin-managers-status-badge ${admin.active ? 'is-active' : 'is-inactive'}`}>
-                                                    {admin.active ? 'Ativo' : 'Inativo'}
+                                                <span className={`admin-managers-status-badge is-${status}`}>
+                                                    {statusLabels[status]}
                                                 </span>
-                                                {Boolean(admin.active && admin.mustResetPassword) && <small
-                                                    className="admin-managers-password-pending"
-                                                    title="O administrador precisa redefinir a senha para acessar o painel."
-                                                >Senha pendente</small>}
                                             </span>
 
                                             {canManageAdmins && <div className="admin-managers-actions" role="cell">

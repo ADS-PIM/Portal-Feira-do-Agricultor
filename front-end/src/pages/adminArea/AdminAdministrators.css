@@ -331,28 +331,13 @@
     color: var(--theme-danger-text, #b42318);
 }
 
-.admin-managers-password-pending {
-    display: inline-flex;
-    box-sizing: border-box;
-    align-items: center;
-    justify-content: center;
-    max-width: 100%;
-    padding: 3px 8px;
-    border: 1px solid var(--theme-warning-border, #f1d39a);
-    border-radius: 999px;
+.admin-managers-status-badge.is-pending {
+    max-width: 120px;
+    border-color: var(--theme-warning-border, #f1d39a);
     background: var(--theme-warning-surface, #fff5df);
     color: var(--theme-warning-text, #875412);
-    font-size: 10px;
-    font-weight: 600;
     line-height: 1.4;
-    white-space: nowrap;
-}
-
-.admin-managers-status {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
+    text-wrap: balance;
 }
 
 .admin-managers-actions {
