@@ -10,6 +10,8 @@
     "test:admin-deactivation:mysql": "tsx --test test/adminDeactivationMysql.integration.ts",
     "dev": "tsx watch src/server.ts",
     "build": "tsc --noEmit --project ./tsconfig.json",
+    "admin:bootstrap": "tsx src/scripts/bootstrapAdmin.ts",
+    "test:admin-bootstrap:mysql": "tsx --test test/adminBootstrapMysql.integration.ts",
     "images:migrate:cloudinary": "tsx src/scripts/migrateEventImages.ts",
     "db:create": "sequelize-cli db:create",
     "db:migrate": "sequelize-cli db:migrate",

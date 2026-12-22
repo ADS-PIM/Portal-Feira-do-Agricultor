@@ -570,6 +570,32 @@ criando as tabelas restantes.
 > banco que já contém tabelas ou dados, faça backup e defina uma estratégia de
 > baseline antes de aplicar as migrations.
 
+### Primeiro Super Admin
+
+Confira se as variáveis `DB_*` apontam para o banco correto. Depois de aplicar
+as migrations com `npm run db:migrate`, execute em um terminal interativo na
+pasta `back-end`:
+
+```sh
+npm run admin:bootstrap
+```
+
+Informe o nome completo, um e-mail permanente e a senha duas vezes. A senha
+fica oculta e segue as regras do painel. Use um domínio que receba e-mails.
+O comando consulta o DNS e dispensa o envio de e-mail pelo Resend. Após a
+confirmação de sucesso, entre em `/admin/login` com as credenciais cadastradas.
+
+O comando recusa argumentos. Se já houver um Super Admin ativo, a criação
+é bloqueada, inclusive quando essa conta precisa redefinir a senha. Nesse caso,
+use **Esqueci minha senha**. Um e-mail já cadastrado, inclusive em uma conta
+desativada, não pode ser reutilizado. Nenhuma conta existente é alterada.
+
+A criação e o registro no histórico como **Sistema (admin:bootstrap)** ocorrem
+na mesma transação. O comando bloqueia temporariamente uma linha de
+`SequelizeMeta` para impedir duas criações simultâneas, por isso requer o
+histórico de migrations do Sequelize. Não execute o comando no deploy.
+Use o painel para cadastrar os demais administradores.
+
 ### 3. Inicie o backend
 
 Ainda na pasta `back-end`, execute:
@@ -602,6 +628,8 @@ Execute os comandos do backend dentro de `back-end`:
 | Comando | Descrição |
 | --- | --- |
 | `npm run dev` | Inicia o backend em modo de desenvolvimento. |
+| `npm run admin:bootstrap` | Cria o primeiro Super Admin pelo terminal. |
+| `npm run test:admin-bootstrap:mysql` | Testa migrations, criações simultâneas, login e permissões em um banco temporário com prefixo `admin_bootstrap_test_`. |
 | `npm test` | Verifica limites, autenticação, upload, leitura privada e persistência das URLs com dependências simuladas. |
 | `npm run test:rate-limit:mysql` | Teste opcional de migration, concorrência e reposição no MySQL real; cria e remove um banco temporário próprio. |
 | `npm run db:migrate:status` | Lista migrations aplicadas e pendentes. |
@@ -609,10 +637,10 @@ Execute os comandos do backend dentro de `back-end`:
 | `npm run db:migrate:undo` | Reverte a migration aplicada mais recentemente. |
 | `npx sequelize-cli migration:generate --name nome-da-alteracao` | Gera um arquivo para uma nova migration em `db/migrations`. |
 
-O teste MySQL usa as credenciais `DB_*` do backend e exige permissão para criar e
-remover bancos no servidor indicado. Execute-o somente em um servidor autorizado
-para testes. O nome temporário começa com `rate_limit_test_` e recebe um UUID;
-o banco da aplicação não recebe migrations nem dados desse teste.
+Os testes MySQL usam as credenciais `DB_*` do backend e exigem permissão para
+criar e remover bancos no servidor indicado. Execute-os somente em um servidor
+autorizado para testes. Cada nome temporário inclui um prefixo específico
+(`rate_limit_test_` para o teste de limites) e um UUID.
 
 Execute os comandos do frontend dentro de `front-end`:
 

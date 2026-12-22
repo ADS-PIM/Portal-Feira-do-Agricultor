@@ -10,6 +10,14 @@ export class AdminService {
     public constructor(private adminDAO: AdminDAO) {}
 
     public async register(adminCreateDTO: AdminCreateDTO) {
+        await this.adminDAO.register(await this.prepareRegistration(adminCreateDTO));
+    }
+
+    public async registerFirstSuperAdmin(data: AdminCreateDTO) {
+        await this.adminDAO.registerFirstSuperAdmin(await this.prepareRegistration(data));
+    }
+
+    private async prepareRegistration(adminCreateDTO: AdminCreateDTO) {
         if (!adminCreateDTO.name || !adminCreateDTO.email || !adminCreateDTO.password || !adminCreateDTO.role) {
             throw new AdminActionError(400, 'ADMIN_INVALID_DATA', 'Missing required fields');
         }
@@ -20,9 +28,7 @@ export class AdminService {
 
         await validateRegistrationEmailDomain(adminCreateDTO.email);
         const password = await PasswordCrypto.hashPassword(adminCreateDTO.password);
-        const admin = Admin.construct({ ...adminCreateDTO, password });
-
-        await this.adminDAO.register(admin);
+        return Admin.construct({ ...adminCreateDTO, password });
     }
 
     public async searchByEmail(email: string): Promise <Admin | null> {

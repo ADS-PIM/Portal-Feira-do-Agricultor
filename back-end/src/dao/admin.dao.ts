@@ -1,10 +1,10 @@
 import { connection } from '../util/connection';
-import { Admin } from '../model/admin';
+import { Admin, AdminRole } from '../model/admin';
 import { AdminSearchByIdDTO, AdminSearchDTO } from '../dto/admin.dto';
-import type { Pool, RowDataPacket } from 'mysql2/promise';
+import type { Pool, PoolConnection, RowDataPacket } from 'mysql2/promise';
 import { AdminActionError } from '../model/adminActionError';
 import { adminRegistrationDate } from '../util/adminRegistrationDate';
-import { auditedWrite, historySnapshot, recordAdminAction } from './adminHistory.dao';
+import { auditedWrite, historyActor, historySnapshot, recordAdminAction } from './adminHistory.dao';
 
 // Serialize role and status changes so concurrent requests cannot remove every active super admin.
 const lockAdministrators = 'SELECT id, role, active, mustResetPassword, anonymizedAt FROM administrators ORDER BY id FOR UPDATE';
@@ -53,12 +53,39 @@ export class AdminDAO {
         } finally { db.release(); }
     }
 
+    async assertBootstrapAvailable(db?: PoolConnection): Promise<void> {
+        const [rows] = await (db ?? this.pool).query<RowDataPacket[]>(
+            "SELECT id FROM administrators WHERE role = 'SUPER_ADMIN' AND active = 1 LIMIT 1" + (db ? ' FOR UPDATE' : ''));
+        if (rows.length) {
+            throw new AdminActionError(409, 'SUPER_ADMIN_EXISTS', 'Active super admin already exists');
+        }
+    }
+
+    async registerFirstSuperAdmin(admin: Admin): Promise<void> {
+        if (admin.role !== AdminRole.SUPER_ADMIN) throw new Error('Expected a super admin');
+        const system = { id: 'system:admin:bootstrap', name: 'Sistema (admin:bootstrap)' };
+        await historyActor.run(system, () => this.insertAdmin(admin, true));
+    }
+
     public async register(admin: Admin): Promise<void> {
+        await this.insertAdmin(admin, false);
+    }
+
+    private async insertAdmin(admin: Admin, bootstrap: boolean): Promise<void> {
         try {
-            await auditedWrite(this.pool, 'admin', admin.id, 'create', db => db.query(
-                'INSERT INTO administrators (id, name, email, hashPassword, role, active, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                [admin.id, admin.name, admin.email, admin.password, admin.role, admin.active, adminRegistrationDate(admin.createdAt)]
-            ));
+            await auditedWrite(this.pool, 'admin', admin.id, 'create', async db => {
+                if (bootstrap) {
+                    // A migrated database has a stable row to lock even when administrators is empty.
+                    const [migrations] = await db.query<RowDataPacket[]>(
+                        'SELECT name FROM SequelizeMeta ORDER BY name LIMIT 1 FOR UPDATE');
+                    if (!migrations.length) throw new AdminActionError(409, 'MIGRATIONS_REQUIRED', 'Run migrations first');
+                    await this.assertBootstrapAvailable(db);
+                }
+                await db.query(
+                    'INSERT INTO administrators (id, name, email, hashPassword, role, active, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                    [admin.id, admin.name, admin.email, admin.password, admin.role, admin.active, adminRegistrationDate(admin.createdAt)]
+                );
+            });
         } catch (error) {
             throw adminWriteError(error);
         }
