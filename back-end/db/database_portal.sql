@@ -1,5 +1,5 @@
 -- Esquema consolidado do portal, incluindo as migrations ate
--- 20261129130000-index-admin-history-retention.js.
+-- 20261222120000-ensure-administrator-email-unique.js.
 -- Referencia para criacao das tabelas em um banco vazio previamente selecionado.
 -- Nao atualiza tabelas existentes nem registra o historico do SequelizeMeta.
 -- Para instalar/atualizar pelo Sequelize CLI, use npm run db:migrate em back-end
